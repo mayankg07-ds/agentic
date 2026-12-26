@@ -41,3 +41,9 @@ ingestion/   PDF → chunks → ChromaDB pipeline (Checkpoint 2)
 eval/        RAGAS eval set + benchmark scripts (Checkpoint 6)
 notebooks/   experiments
 ```
+for backend server-
+cd c:\Users\Mayank\Desktop\projects\AgenticProject\backend
+.\.venv\Scripts\Activate.ps1
+uvicorn app.main:app --reload --port 8000
+
+for ingesting all pdfs

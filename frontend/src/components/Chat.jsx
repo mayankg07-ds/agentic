@@ -1,0 +1,92 @@
+import { useEffect, useRef, useState } from 'react'
+import { sendChat } from '../services/api'
+import { getSessionId } from '../lib/session'
+import Message from './Message'
+
+const EXAMPLES = [
+  'How does insurance float benefit Berkshire?',
+  'Why does Buffett avoid predicting the stock market?',
+  'What does Buffett think about stock buybacks?',
+]
+
+export default function Chat() {
+  const [messages, setMessages] = useState([])
+  const [input, setInput] = useState('')
+  const [busy, setBusy] = useState(false)
+  const endRef = useRef(null)
+  const sessionId = useRef(getSessionId())
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages, busy])
+
+  const ask = async (text) => {
+    const q = text.trim()
+    if (!q || busy) return
+    setInput('')
+    setBusy(true)
+    setMessages((m) => [...m, { role: 'user', text: q }])
+    try {
+      const data = await sendChat(q, 'auto', sessionId.current)
+      setMessages((m) => [...m, { role: 'assistant', data }])
+    } catch (e) {
+      setMessages((m) => [...m, { role: 'assistant', error: e.message }])
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <div className="flex-1 space-y-4 pb-6">
+        {messages.length === 0 && (
+          <div className="pt-6">
+            <p className="mb-3 text-sm text-slate-400">Try a question:</p>
+            <div className="flex flex-col gap-2">
+              {EXAMPLES.map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  onClick={() => ask(q)}
+                  className="rounded-lg border border-slate-800 bg-slate-900/50 px-4 py-2.5 text-left text-sm text-slate-300 hover:border-emerald-500/50"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {messages.map((m, i) => (
+          <Message key={i} m={m} />
+        ))}
+        {busy && <p className="animate-pulse text-sm text-slate-500">Searching sources and writing…</p>}
+        <div ref={endRef} />
+      </div>
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          ask(input)
+        }}
+        className="sticky bottom-0 flex gap-2 bg-slate-950 pb-4 pt-2"
+      >
+        <input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="Ask about investing…"
+          maxLength={2000}
+          disabled={busy}
+          aria-label="Your question"
+          className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2.5 text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+        />
+        <button
+          type="submit"
+          disabled={busy || !input.trim()}
+          className="rounded-lg bg-emerald-500 px-5 py-2.5 font-medium text-slate-950 hover:bg-emerald-400 disabled:opacity-40"
+        >
+          Ask
+        </button>
+      </form>
+    </div>
+  )
+}
