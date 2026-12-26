@@ -100,6 +100,11 @@ def test_think_stripped_in_answer():
     assert r["answer"] == "Float [1]."
 
 
+def test_empty_answer_is_an_error():
+    with pytest.raises(rag.LLMFailed):
+        ans(FakeLLM("<think>ran out of tokens"))
+
+
 def test_no_hits_skips_llm_answer():
     llm = FakeLLM("should not be used")
     r = ans(llm, hits=[])

@@ -50,14 +50,19 @@ class LLMClient:
         *,
         max_tokens: int = 2048,
         temperature: float = 0.2,
+        thinking: bool = True,
     ) -> LLMResponse:
         """One-shot chat completion. Low temperature by default —
-        RAG answers should stick to the retrieved sources."""
+        RAG answers should stick to the retrieved sources.
+
+        Nemotron's hidden reasoning counts towards `max_tokens`, so a small limit can
+        be used up before any text appears. Pass thinking=False for short, simple calls."""
         resp = await self._client.chat.completions.create(
             model=self._model,
             messages=[{"role": m.role, "content": m.content} for m in messages],
             max_tokens=max_tokens,
             temperature=temperature,
+            extra_body=None if thinking else {"chat_template_kwargs": {"enable_thinking": False}},
         )
         choice = resp.choices[0]
         return LLMResponse(

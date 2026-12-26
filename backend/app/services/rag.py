@@ -23,6 +23,7 @@ REWRITE_VARIANTS = 2
 WEAK_BELOW = 0.05
 STRONG_FROM = 0.5
 MIN_QUOTE_WORDS = 6
+ANSWER_MAX_TOKENS = 4000     # includes the model's hidden reasoning
 
 NO_SOURCES_ANSWER = (
     "I couldn't find anything relevant in the indexed sources for that question, so I won't "
@@ -156,7 +157,7 @@ async def rewrite_queries(query: str, llm) -> list[str]:
     try:
         r = await llm.chat(
             [ChatMessage("user", REWRITE_PROMPT.format(n=REWRITE_VARIANTS, q=query))],
-            max_tokens=200, temperature=0.3,
+            max_tokens=200, temperature=0.3, thinking=False,
         )
         lines = [ln.strip(" -*\t\"'") for ln in strip_think(r.text).splitlines()]
         return [ln for ln in lines if ln and ln.lower() != query.lower()][:REWRITE_VARIANTS]
@@ -203,12 +204,14 @@ async def answer(query: str, persona: Persona, owner: Optional[str] = None,
         resp = await llm.chat(
             [ChatMessage("system", build_system_prompt(persona)),
              ChatMessage("user", build_user_prompt(query, hits))],
-            max_tokens=1200, temperature=0.2,
+            max_tokens=ANSWER_MAX_TOKENS, temperature=0.2,
         )
     except Exception as e:
         raise LLMFailed(str(e)) from e
 
     text = strip_think(resp.text)
+    if not text:
+        raise LLMFailed("the model returned an empty answer (it may have hit its token limit)")
     final, citations, warnings = process_citations(text, hits)
     warnings += check_quotes(final, hits)
     evidence = evidence_level(hits[0]["score"])

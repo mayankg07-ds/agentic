@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     # --- LLM (NVIDIA NIM, OpenAI-compatible) ---
     nvidia_api_key: str = ""
     nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
-    llm_model: str = "nvidia/nemotron-3-super-120b-a12b"
+    llm_model: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"
 
     # --- MongoDB ---
     mongodb_uri: str = "mongodb://localhost:27017"
