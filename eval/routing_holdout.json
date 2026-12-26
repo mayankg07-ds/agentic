@@ -1,0 +1,21 @@
+{
+  "_about": "Written before the router was tuned and never used for tuning. Score with: python eval/run_eval.py --holdout",
+  "routing_only": [
+    {"q": "What are look-through earnings?", "persona": "buffett"},
+    {"q": "Why is it a mistake to buy cigar butt companies?", "persona": "buffett"},
+    {"q": "When does issuing shares for an acquisition hurt existing owners?", "persona": "buffett"},
+    {"q": "Why hold newspapers or candy companies with pricing power?", "persona": "buffett"},
+    {"q": "Should CEOs be paid with stock options?", "persona": "buffett"},
+    {"q": "What did the Nifty Fifty era teach about paying any price?", "persona": "marks"},
+    {"q": "Why are the best opportunities found when others are selling in panic?", "persona": "marks"},
+    {"q": "Are AI stocks priced for perfection?", "persona": "marks"},
+    {"q": "Why must skilled investors be willing to look wrong?", "persona": "marks"},
+    {"q": "What happened to the investment in Chipotle?", "persona": "ackman"},
+    {"q": "What is a SPARC and how is it different from a SPAC?", "persona": "ackman"},
+    {"q": "How did credit default swaps pay off in March 2020?", "persona": "ackman"},
+    {"q": "Why does the fund own Howard Hughes?", "persona": "ackman"},
+    {"q": "Why do traditional 60/40 portfolios carry mostly equity risk?", "persona": "dalio"},
+    {"q": "How do inflation-linked bonds fit in a balanced portfolio?", "persona": "dalio"},
+    {"q": "What environments cause stocks and bonds to fall together?", "persona": "dalio"}
+  ]
+}

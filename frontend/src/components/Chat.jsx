@@ -1,24 +1,54 @@
 import { useEffect, useRef, useState } from 'react'
-import { sendChat } from '../services/api'
+import { getPersonas, sendChat } from '../services/api'
 import { getSessionId } from '../lib/session'
 import Message from './Message'
+import PersonaPicker from './PersonaPicker'
 
-const EXAMPLES = [
-  'How does insurance float benefit Berkshire?',
-  'Why does Buffett avoid predicting the stock market?',
-  'What does Buffett think about stock buybacks?',
-]
+const EXAMPLES = {
+  auto: [
+    'What is second-level thinking?',
+    'How does risk parity work?',
+    'How does insurance float benefit Berkshire?',
+  ],
+  buffett: [
+    'How does insurance float benefit Berkshire?',
+    'What are owner earnings?',
+    'When do stock buybacks make sense?',
+  ],
+  marks: [
+    'What is second-level thinking?',
+    'Is risk the same thing as volatility?',
+    'What are the warning signs of a bubble?',
+  ],
+  ackman: [
+    'Why did Pershing Square invest in Universal Music Group?',
+    'How were interest rate hedges used?',
+    'How does engaging with management create value?',
+  ],
+  dalio: [
+    'How does risk parity work?',
+    'Which assets do well when inflation rises?',
+    'How do you build a portfolio that needs no forecasts?',
+  ],
+}
 
 export default function Chat() {
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
+  const [personas, setPersonas] = useState([])
+  const [persona, setPersona] = useState('auto')
   const endRef = useRef(null)
   const sessionId = useRef(getSessionId())
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, busy])
+
+  // If this fails the picker just shows Auto; the header already reports an offline backend.
+  useEffect(() => {
+    getPersonas().then(setPersonas).catch(() => {})
+  }, [])
 
   const ask = async (text) => {
     const q = text.trim()
@@ -27,7 +57,7 @@ export default function Chat() {
     setBusy(true)
     setMessages((m) => [...m, { role: 'user', text: q }])
     try {
-      const data = await sendChat(q, 'auto', sessionId.current)
+      const data = await sendChat(q, persona, sessionId.current)
       setMessages((m) => [...m, { role: 'assistant', data }])
     } catch (e) {
       setMessages((m) => [...m, { role: 'assistant', error: e.message }])
@@ -38,12 +68,13 @@ export default function Chat() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <div className="flex-1 space-y-4 pb-6">
+      <PersonaPicker personas={personas} value={persona} onChange={setPersona} disabled={busy} />
+      <div className="flex-1 space-y-4 pb-6 pt-4">
         {messages.length === 0 && (
-          <div className="pt-6">
+          <div className="pt-2">
             <p className="mb-3 text-sm text-slate-400">Try a question:</p>
             <div className="flex flex-col gap-2">
-              {EXAMPLES.map((q) => (
+              {(EXAMPLES[persona] || EXAMPLES.auto).map((q) => (
                 <button
                   key={q}
                   type="button"

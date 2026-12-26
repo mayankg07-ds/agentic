@@ -59,19 +59,27 @@ Don't build everything at once. Tag each feature and protect the core.
 - [x] Offline tests (fake LLM, fake search)
 - [x] Live check: real questions through the real model; model replaced (old one retired by NVIDIA)
       and token limits raised
-- [ ] Cut answer time (~25 s for questions asked together) or stream it
+- [x] Cut answer time to ~6-10 s (reasoning off, models loaded at startup)
 - [ ] Pin dependency versions; GitHub Actions for tests, lint and build
 
 ## Checkpoint 4 — Investor personas & routing
 **Exit criterion:** user picks or is auto-routed to a persona; each gives distinctly different, in-character, sourced answers.
 
-- [ ] Start a ~20-question eval set now; record a baseline before changing anything
-- [ ] Persona definitions: Buffett (value/moat), Lynch (PEG/growth), Dalio (macro/risk parity)
-- [ ] Each persona searches its own texts **plus** the shared `reference` layer (MIT, Damodaran),
+- [x] Eval set (`eval/questions.json`, 24 questions + routing checks) and baseline
+      | `eval/run_eval.py` | Checkpoint 3 | Checkpoint 4 |
+      |---|---|---|
+      | Right investor picked | 13/32 (41%) | 29/32 (91%); 15/16 on held-out questions |
+      | Right document found | 9/22 (41%) | 18/22 (82%) |
+      | Right page found | 9/15 (60%) | 12/15 (80%) |
+
+- [x] Personas live: Buffett, Marks, Ackman, Dalio (Dalio has only one short paper so far)
+- [ ] Lynch and Graham: defined, switch on by themselves once their books are ingested
+- [x] Each persona searches its own texts **plus** the shared `reference` layer (MIT, Damodaran),
       labelled "Textbook" in citations
-- [ ] `GET /personas` + persona switcher in UI
-- [ ] Auto router = **prompt/embedding classifier**
-- [ ] Then Graham, Ackman, Marks as sources allow
+- [x] `GET /personas` + persona switcher in UI
+- [x] Auto router: investor named in the question, else topic similarity + passage evidence (no LLM call)
+- [ ] Add routing and retrieval eval questions for Lynch and Graham with their books
+- [ ] MIT slides with formulas extract poorly (e.g. modified duration); find a prose source
 
 ## Checkpoint 5 — Live market grounding + research agent
 **Exit criterion:** "Would Buffett buy this at today's P/E?" pulls real numbers and reasons over them, and the UI shows the steps taken.

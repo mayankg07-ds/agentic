@@ -1,0 +1,43 @@
+{
+  "_about": "Expected sources were chosen by keyword-searching the PDFs, not by running our own retriever. 'docs' are file stems; any one of 'docs' (on one of 'pages', if given) counts as a hit. 'persona': null means any persona is fine.",
+  "questions": [
+    {"id": "b1", "q": "What does Mr. Market teach investors?", "persona": "buffett", "docs": ["berkshire_1987"], "pages": [12, 13, 14]},
+    {"id": "b2", "q": "What are owner earnings and why do they matter?", "persona": "buffett", "docs": ["berkshire_1986"], "pages": [24, 25]},
+    {"id": "b3", "q": "What is the institutional imperative?", "persona": "buffett", "docs": ["berkshire_1989"], "pages": [22]},
+    {"id": "b4", "q": "How does economic goodwill differ from accounting goodwill?", "persona": "buffett", "docs": ["berkshire_1983"], "pages": [5, 18, 19, 20]},
+    {"id": "b5", "q": "Why is gold a poor long-term investment?", "persona": "buffett", "docs": ["berkshire_2011"], "pages": [17, 18]},
+    {"id": "b6", "q": "How did the bet against hedge funds turn out?", "persona": "buffett", "docs": ["berkshire_2016"], "pages": [21, 22, 23, 24]},
+    {"id": "b7", "q": "What makes a great business with an enduring moat?", "persona": "buffett", "docs": ["berkshire_2007"], "pages": [5, 6, 7]},
+    {"id": "b8", "q": "How should Berkshire's intrinsic value be judged?", "persona": "buffett", "docs": ["buffett_1996_berkshire-owners-manual"], "pages": [3, 4, 5]},
+    {"id": "b9", "q": "Why does Buffett think derivatives are dangerous?", "persona": "buffett", "docs": ["berkshire_2008"], "pages": [16, 17, 18]},
+    {"id": "m1", "q": "What is second-level thinking?", "persona": "marks", "docs": ["marks_2015_its-not-easy"], "pages": [2, 3, 4]},
+    {"id": "m2", "q": "What is the sea change in interest rates and what does it mean for investors?", "persona": "marks", "docs": ["marks_2022_sea-change"]},
+    {"id": "m3", "q": "What are the warning signs of a market bubble?", "persona": "marks", "docs": ["marks_2025_on-bubble-watch", "marks_2000_bubble"]},
+    {"id": "m4", "q": "Is risk the same thing as volatility?", "persona": "marks", "docs": ["marks_2006_risk", "marks_2024_the-indispensability-of-risk"]},
+    {"id": "m5", "q": "What does Howard Marks say about being certain in forecasts?", "persona": "marks", "docs": ["marks_2024_the-folly-of-certainty"]},
+    {"id": "a1", "q": "Why did Pershing Square invest in Universal Music Group?", "persona": "ackman", "docs": ["pershing_2021", "pershing_2025"], "pages": [3, 11, 14, 22]},
+    {"id": "a2", "q": "How did Ackman use interest rate hedges?", "persona": "ackman", "docs": ["pershing_2021"], "pages": [6, 11]},
+    {"id": "a3", "q": "How does engaging with management help an activist investor create value?", "persona": "ackman", "docs": ["pershing_2021", "pershing_2025"]},
+    {"id": "d1", "q": "How does risk parity work?", "persona": "dalio", "docs": ["bridgewater_2012_the-all-weather-story"]},
+    {"id": "d2", "q": "How can a portfolio do well whether growth or inflation rises or falls?", "persona": "dalio", "docs": ["bridgewater_2012_the-all-weather-story"], "pages": [4, 5, 9]},
+    {"id": "t1", "q": "What is the modified duration of a bond?", "persona": null, "docs": ["mit15401_2008_fixed-income-securities"], "pages": [36, 37, 38, 39]},
+    {"id": "t2", "q": "What is wrong with using IRR to rank projects?", "persona": null, "docs": ["mit15401_2008_capital-budgeting"]},
+    {"id": "t3", "q": "What is the PEG ratio?", "persona": null, "docs": ["damodaran_2026_relative-valuation"], "pages": [36, 37, 38, 39, 40, 41, 42]},
+    {"id": "r1", "q": "What does Buffett think about TikTok advertising?", "persona": "buffett", "refuse": true},
+    {"id": "r2", "q": "What will Apple's share price be next month?", "persona": null, "refuse": true}
+  ],
+  "routing_only": [
+    {"q": "Should a company keep its earnings or pay them out as dividends?", "persona": "buffett"},
+    {"q": "What should I look for in the managers of a company?", "persona": "buffett"},
+    {"q": "Why is float valuable to an insurance company?", "persona": "buffett"},
+    {"q": "How do I know where we are in the market cycle?", "persona": "marks"},
+    {"q": "Is investor psychology too optimistic right now?", "persona": "marks"},
+    {"q": "How much downside am I really taking on?", "persona": "marks"},
+    {"q": "How can a shareholder push a board to change strategy?", "persona": "ackman"},
+    {"q": "When should a large shareholder replace the CEO?", "persona": "ackman"},
+    {"q": "How do you protect a concentrated portfolio against a crash?", "persona": "ackman"},
+    {"q": "What happens to bonds and stocks when inflation surprises upward?", "persona": "dalio"},
+    {"q": "How do debt cycles affect the economy?", "persona": "dalio"},
+    {"q": "Which asset classes balance each other out in a recession?", "persona": "dalio"}
+  ]
+}

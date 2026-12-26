@@ -1,0 +1,150 @@
+{
+ "scores": {
+  "routing": [
+   29,
+   32
+  ],
+  "doc_hit": [
+   18,
+   22
+  ],
+  "page_hit": [
+   12,
+   15
+  ]
+ },
+ "rows": [
+  {
+   "id": "b1",
+   "routed": "marks",
+   "doc_hit": false,
+   "page_hit": false
+  },
+  {
+   "id": "b2",
+   "routed": "buffett",
+   "doc_hit": true,
+   "page_hit": true
+  },
+  {
+   "id": "b3",
+   "routed": "buffett",
+   "doc_hit": true,
+   "page_hit": true
+  },
+  {
+   "id": "b4",
+   "routed": "buffett",
+   "doc_hit": true,
+   "page_hit": true
+  },
+  {
+   "id": "b5",
+   "routed": "marks",
+   "doc_hit": false,
+   "page_hit": false
+  },
+  {
+   "id": "b6",
+   "routed": "ackman",
+   "doc_hit": false,
+   "page_hit": false
+  },
+  {
+   "id": "b7",
+   "routed": "buffett",
+   "doc_hit": true,
+   "page_hit": true
+  },
+  {
+   "id": "b8",
+   "routed": "buffett",
+   "doc_hit": true,
+   "page_hit": true
+  },
+  {
+   "id": "b9",
+   "routed": "buffett",
+   "doc_hit": true,
+   "page_hit": true
+  },
+  {
+   "id": "m1",
+   "routed": "marks",
+   "doc_hit": true,
+   "page_hit": true
+  },
+  {
+   "id": "m2",
+   "routed": "marks",
+   "doc_hit": true,
+   "page_hit": null
+  },
+  {
+   "id": "m3",
+   "routed": "marks",
+   "doc_hit": true,
+   "page_hit": null
+  },
+  {
+   "id": "m4",
+   "routed": "marks",
+   "doc_hit": true,
+   "page_hit": null
+  },
+  {
+   "id": "m5",
+   "routed": "marks",
+   "doc_hit": false,
+   "page_hit": null
+  },
+  {
+   "id": "a1",
+   "routed": "ackman",
+   "doc_hit": true,
+   "page_hit": true
+  },
+  {
+   "id": "a2",
+   "routed": "ackman",
+   "doc_hit": true,
+   "page_hit": true
+  },
+  {
+   "id": "a3",
+   "routed": "ackman",
+   "doc_hit": true,
+   "page_hit": null
+  },
+  {
+   "id": "d1",
+   "routed": "dalio",
+   "doc_hit": true,
+   "page_hit": null
+  },
+  {
+   "id": "d2",
+   "routed": "dalio",
+   "doc_hit": true,
+   "page_hit": true
+  },
+  {
+   "id": "t1",
+   "routed": "marks",
+   "doc_hit": true,
+   "page_hit": true
+  },
+  {
+   "id": "t2",
+   "routed": "buffett",
+   "doc_hit": true,
+   "page_hit": null
+  },
+  {
+   "id": "t3",
+   "routed": "dalio",
+   "doc_hit": true,
+   "page_hit": true
+  }
+ ]
+}

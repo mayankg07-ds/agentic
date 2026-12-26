@@ -9,6 +9,11 @@ const EVIDENCE = {
   none: ['No sources found', 'text-rose-300 bg-rose-500/10 border-rose-500/30'],
 }
 
+const ROUTED = {
+  name: 'chosen because you named them',
+  topic: 'chosen to match your question',
+}
+
 export default function Message({ m }) {
   const [openIdx, setOpenIdx] = useState(null)
   const refs = useRef({})
@@ -44,7 +49,8 @@ export default function Message({ m }) {
     <div className="rounded-2xl rounded-bl-sm border border-slate-800 bg-slate-900/40 p-4">
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <span className={`rounded-full border px-2.5 py-0.5 text-xs ${cls}`}>{label}</span>
-        <span className="text-xs text-slate-500">Persona: {d.persona}</span>
+        <span className="text-sm font-medium text-slate-200">{d.persona_name}</span>
+        {ROUTED[d.routed_by] && <span className="text-xs text-slate-500">{ROUTED[d.routed_by]}</span>}
       </div>
       <AnswerText text={d.answer} onCite={jump} />
       {d.warnings?.length > 0 && (

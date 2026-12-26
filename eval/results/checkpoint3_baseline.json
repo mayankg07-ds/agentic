@@ -1,0 +1,150 @@
+{
+ "scores": {
+  "routing": [
+   13,
+   32
+  ],
+  "doc_hit": [
+   9,
+   22
+  ],
+  "page_hit": [
+   9,
+   15
+  ]
+ },
+ "rows": [
+  {
+   "id": "b1",
+   "routed": "buffett",
+   "doc_hit": true,
+   "page_hit": true
+  },
+  {
+   "id": "b2",
+   "routed": "buffett",
+   "doc_hit": true,
+   "page_hit": true
+  },
+  {
+   "id": "b3",
+   "routed": "buffett",
+   "doc_hit": true,
+   "page_hit": true
+  },
+  {
+   "id": "b4",
+   "routed": "buffett",
+   "doc_hit": true,
+   "page_hit": true
+  },
+  {
+   "id": "b5",
+   "routed": "buffett",
+   "doc_hit": true,
+   "page_hit": true
+  },
+  {
+   "id": "b6",
+   "routed": "buffett",
+   "doc_hit": true,
+   "page_hit": true
+  },
+  {
+   "id": "b7",
+   "routed": "buffett",
+   "doc_hit": true,
+   "page_hit": true
+  },
+  {
+   "id": "b8",
+   "routed": "buffett",
+   "doc_hit": true,
+   "page_hit": true
+  },
+  {
+   "id": "b9",
+   "routed": "buffett",
+   "doc_hit": true,
+   "page_hit": true
+  },
+  {
+   "id": "m1",
+   "routed": "buffett",
+   "doc_hit": false,
+   "page_hit": false
+  },
+  {
+   "id": "m2",
+   "routed": "buffett",
+   "doc_hit": false,
+   "page_hit": null
+  },
+  {
+   "id": "m3",
+   "routed": "buffett",
+   "doc_hit": false,
+   "page_hit": null
+  },
+  {
+   "id": "m4",
+   "routed": "buffett",
+   "doc_hit": false,
+   "page_hit": null
+  },
+  {
+   "id": "m5",
+   "routed": "buffett",
+   "doc_hit": false,
+   "page_hit": null
+  },
+  {
+   "id": "a1",
+   "routed": "buffett",
+   "doc_hit": false,
+   "page_hit": false
+  },
+  {
+   "id": "a2",
+   "routed": "buffett",
+   "doc_hit": false,
+   "page_hit": false
+  },
+  {
+   "id": "a3",
+   "routed": "buffett",
+   "doc_hit": false,
+   "page_hit": null
+  },
+  {
+   "id": "d1",
+   "routed": "buffett",
+   "doc_hit": false,
+   "page_hit": null
+  },
+  {
+   "id": "d2",
+   "routed": "buffett",
+   "doc_hit": false,
+   "page_hit": false
+  },
+  {
+   "id": "t1",
+   "routed": "buffett",
+   "doc_hit": false,
+   "page_hit": false
+  },
+  {
+   "id": "t2",
+   "routed": "buffett",
+   "doc_hit": false,
+   "page_hit": null
+  },
+  {
+   "id": "t3",
+   "routed": "buffett",
+   "doc_hit": false,
+   "page_hit": false
+  }
+ ]
+}

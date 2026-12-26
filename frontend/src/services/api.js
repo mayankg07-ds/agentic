@@ -33,7 +33,7 @@ export const sendChat = async (query, persona = 'auto', sessionId = null) => {
 }
 
 // --- Personas (Checkpoint 4) ---
-export const getPersonas = () => api.get('/api/v1/personas').then((r) => r.data)
+export const getPersonas = () => api.get('/api/v1/personas').then((r) => r.data.data)
 
 // --- Market (Checkpoint 5) ---
 export const getQuote = (symbol) =>

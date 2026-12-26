@@ -100,6 +100,14 @@ def _index(col) -> dict:
     return idx
 
 
+def indexed_books() -> dict[str, list[str]]:
+    """Titles in the shared corpus, grouped by persona_tag."""
+    books: dict[str, set[str]] = {}
+    for m in _index(get_collection())["metas"]:
+        books.setdefault(m["persona_tag"], set()).add(m["book"])
+    return {tag: sorted(titles) for tag, titles in books.items()}
+
+
 def _match(meta: dict, where: Optional[dict]) -> bool:
     return not where or all(meta.get(k) == v for k, v in where.items())
 

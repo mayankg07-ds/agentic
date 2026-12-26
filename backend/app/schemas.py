@@ -17,7 +17,7 @@ def fail(code: str, message: str) -> dict:
 
 class ChatRequest(BaseModel):
     query: str = Field(..., max_length=2000)
-    persona: str = "auto"                    # "buffett" | "auto" (more personas in Checkpoint 4)
+    persona: str = "auto"                    # "auto" or an id from GET /personas
     session_id: Optional[str] = Field(default=None, max_length=128)
 
     @field_validator("query")

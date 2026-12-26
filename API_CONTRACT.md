@@ -21,13 +21,15 @@ On failure: `{ "success": false, "data": null, "error": {"code": "...", "message
 `POST /api/v1/chat`
 ```json
 // request
-{ "query": "Would Buffett buy ITC at today's P/E?", "persona": "buffett" | "auto", "session_id": "optional" }
+{ "query": "Would Buffett buy ITC at today's P/E?", "persona": "auto" | "<id from /personas>", "session_id": "optional" }
 // response.data
 {
   "answer": "...",
   "persona": "buffett",
+  "persona_name": "Warren Buffett",
+  "routed_by": "user" | "name" | "topic" | "default",   // how the persona was picked
   "citations": [
-    { "chunk_id": "brk1989-014", "book": "Berkshire Letter 1989", "author": "Warren Buffett", "page": 4, "passage": "..." }
+    { "chunk_id": "brk1989-014", "book": "Berkshire Letter 1989", "author": "Warren Buffett", "page": 4, "passage": "...", "score": 0.97, "kind": "investor" | "textbook" | "upload" }
   ],
   "contexts": ["raw retrieved chunks..."],
   "faithfulness": 0.92        // null until Checkpoint 6
@@ -35,7 +37,8 @@ On failure: `{ "success": false, "data": null, "error": {"code": "...", "message
 ```
 
 ### Personas (Checkpoint 4)
-- `GET /api/v1/personas` → `[{id, name, philosophy, source_books[]}]`
+- `GET /api/v1/personas` → `[{id, name, philosophy, source_books[], available}]`
+  (`available` is false until that investor's texts are indexed; asking for them returns 400 `PERSONA_UNAVAILABLE`)
 
 ### Market (Checkpoint 5)
 - `GET /api/v1/market/quote/{symbol}` → `{symbol, price, pe, market_cap, currency}`
@@ -59,7 +62,7 @@ On failure: `{ "success": false, "data": null, "error": {"code": "...", "message
 
 ## Citation object (canonical)
 ```json
-{ "chunk_id": "str", "book": "str", "author": "str", "page": 0, "passage": "str", "score": 0.0 }
+{ "chunk_id": "str", "book": "str", "author": "str", "page": 0, "passage": "str", "score": 0.0, "kind": "investor" }
 ```
 
 ## Chunk metadata contract (ChromaDB)

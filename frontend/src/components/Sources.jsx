@@ -1,5 +1,7 @@
 import { forwardRef } from 'react'
 
+const KIND = { textbook: 'Textbook', upload: 'Your upload' }
+
 const SourceCard = forwardRef(function SourceCard({ n, c, open, onToggle }, ref) {
   const isTable = c.passage.includes('|') && c.passage.includes('---')
   return (
@@ -22,6 +24,11 @@ const SourceCard = forwardRef(function SourceCard({ n, c, open, onToggle }, ref)
           {c.book}
           <span className="text-slate-500"> · PDF p.{c.page}</span>
         </span>
+        {KIND[c.kind] && (
+          <span className="shrink-0 rounded border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.5 text-xs text-sky-300">
+            {KIND[c.kind]}
+          </span>
+        )}
         <span className="text-xs text-slate-500">{open ? 'Hide' : 'Show'}</span>
       </button>
       {open && (
