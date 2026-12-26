@@ -41,9 +41,12 @@ ingestion/   PDF → chunks → ChromaDB pipeline (Checkpoint 2)
 eval/        RAGAS eval set + benchmark scripts (Checkpoint 6)
 notebooks/   experiments
 ```
-for backend server-
-cd c:\Users\Mayank\Desktop\projects\AgenticProject\backend
-.\.venv\Scripts\Activate.ps1
-uvicorn app.main:app --reload --port 8000
 
-for ingesting all pdfs
+## Corpus
+From the repo root, with the backend venv active:
+```bash
+python ingestion/download_corpus.py                 # fetch the free sources
+python ingestion/ingest_corpus.py                   # index every PDF
+python ingestion/ingest_corpus.py berkshire_1989    # index just one
+```
+PDFs and the index stay local (git-ignored). Books to add by hand are listed in PROJECT_PLAN.md.

@@ -49,24 +49,62 @@ class NoTextError(IngestError):
 
 
 # --------------------------------------------------------------------------- source registry
-# filename convention:  <key>_<year>.pdf   e.g. berkshire_1989.pdf
-# Add new sources here as the corpus grows (dalio, ackman, marks, ...).
+# filename convention:  <key>_<year>.pdf  or  <key>_<year>_<title-slug>.pdf
+#   e.g. berkshire_1989.pdf, lynch_1989_one-up-on-wall-street.pdf
+# `book` may use {year} and {title} (the slug, title-cased).
 SOURCES: dict[str, dict[str, str]] = {
     "berkshire": {
         "book": "Berkshire Hathaway Shareholder Letter {year}",
         "author": "Warren Buffett",
         "persona_tag": "buffett",
     },
+    "buffett": {"book": "{title} ({year})", "author": "Warren Buffett", "persona_tag": "buffett"},
+    "lynch": {"book": "{title} ({year})", "author": "Peter Lynch", "persona_tag": "lynch"},
+    "dalio": {"book": "{title} ({year})", "author": "Ray Dalio", "persona_tag": "dalio"},
+    # Written by Bridgewater, not Dalio personally, so credit the firm.
+    "bridgewater": {"book": "{title} ({year})", "author": "Bridgewater Associates", "persona_tag": "dalio"},
+    "graham": {"book": "{title} ({year})", "author": "Benjamin Graham", "persona_tag": "graham"},
+    "pershing": {
+        "book": "Pershing Square Holdings Annual Report {year}",
+        "author": "Bill Ackman / Pershing Square",
+        "persona_tag": "ackman",
+    },
+    "marks": {"book": "{title} ({year})", "author": "Howard Marks", "persona_tag": "marks"},
+    # Shared textbook layer, meant for every persona.
+    "mit15401": {
+        "book": "MIT 15.401 Finance Theory I: {title}",
+        "author": "Andrew W. Lo",
+        "persona_tag": "reference",
+    },
+    "damodaran": {
+        "book": "Damodaran Valuation Notes: {title} ({year})",
+        "author": "Aswath Damodaran",
+        "persona_tag": "reference",
+    },
 }
+
+_SMALL_WORDS = {"a", "an", "and", "for", "in", "of", "on", "or", "the", "to"}
+_ACRONYMS = {"apt", "capm", "dcf"}
+
+
+def _title_from_slug(slug: str) -> str:
+    out = []
+    for i, w in enumerate(w for w in slug.split("-") if w):
+        if w in _ACRONYMS:
+            out.append(w.upper())
+        else:
+            out.append(w if i and w in _SMALL_WORDS else w.capitalize())
+    return " ".join(out)
 
 
 def describe_source(stem: str) -> dict[str, str]:
-    """Derive book/author/persona_tag from a filename stem like 'berkshire_1989'."""
-    m = re.match(r"^([a-z0-9]+)_(\d{4})$", stem.lower())
-    if m and m.group(1) in SOURCES:
-        info = SOURCES[m.group(1)]
+    """Derive book/author/persona_tag from a filename stem like 'berkshire_1989'
+    or 'lynch_1989_one-up-on-wall-street'."""
+    m = re.match(r"^([a-z0-9]+)_(\d{4})(?:_([a-z0-9-]+))?$", stem.lower())
+    info = SOURCES.get(m.group(1)) if m else None
+    if info and (m.group(3) or "{title}" not in info["book"]):
         return {
-            "book": info["book"].format(year=m.group(2)),
+            "book": info["book"].format(year=m.group(2), title=_title_from_slug(m.group(3) or "")),
             "author": info["author"],
             "persona_tag": info["persona_tag"],
         }

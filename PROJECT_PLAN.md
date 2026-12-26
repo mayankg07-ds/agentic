@@ -9,15 +9,16 @@
 
 Don't build everything at once. Tag each feature and protect the core.
 
-- **CORE (must ship):** ingestion → vector DB, RAG Q&A with **citations**, 3 personas, live
-  market grounding, chat UI, RAGAS faithfulness score. This alone is a complete project.
-- **PLUS (build after core is solid):** Debate Mode, Portfolio Thesis Tracker, PDF upload
-  pipeline, all 5 personas.
-- **STRETCH (only if core+plus done):** LoRA fine-tuned Mistral-7B router, Historical
-  Backtester, Indian-market cross-validation, research paper.
+- **CORE (must ship):** ingestion → vector DB, RAG Q&A with **citations**, 3 personas
+  (Buffett, Lynch, Dalio), live market grounding, research agent with a visible trace, chat UI,
+  Debate Mode, evaluation scores.
+- **PLUS (build after core is solid):** Graham + Ackman + Marks personas, buy checklist,
+  compare investors, PDF upload, chat history, on-demand portfolio check.
+- **STRETCH (only if core+plus done):** backtester, Indian-market cross-validation, research paper.
+- **CUT:** LoRA fine-tuned router. A prompt/embedding classifier should be enough.
 
-> Biggest de-risk: use a **prompt/embedding-similarity persona classifier** for routing (CORE),
-> and treat **LoRA fine-tuning** as STRETCH only. LoRA is the single most likely thing to sink the timeline.
+**LangGraph is used in two places only:** the research agent (Checkpoint 5) and Debate Mode
+(Checkpoint 7). Ingestion, retrieval, market data and the API stay in plain Python.
 
 ---
 
@@ -36,68 +37,77 @@ Don't build everything at once. Tag each feature and protect the core.
 ## Checkpoint 2 — Corpus & ingestion pipeline ✅ Done
 **Exit criterion:** a raw similarity query returns sensible passages (LLM not involved yet).
 
-- [ ] Collect **free/legal corpus first**: all Berkshire letters (1977–2023), Dalio *Principles* PDF
-      (so far: 5 Berkshire letters — 1989, 1996, 2001, 2008, 2020)
-- [ ] Copyrighted books (Intelligent Investor, One Up on Wall Street, Security Analysis, etc.)
-      kept **local/demo only** — noted for the report, not redistributed
+- [x] Free corpus: `python ingestion/download_corpus.py` (letters, memos, MIT + NYU notes)
+- [ ] Books obtained by hand (see "Books to obtain"): local/demo only, never committed
 - [x] PyMuPDF parser extracting text **+ page numbers** (incl. table detection → `[TABLE]` chunks)
 - [x] Chunking (recursive/semantic, ~350 tokens / 1500 chars, ~15% overlap)
 - [x] Rich metadata per chunk: `book`, `author`, `page`, `chunk_id`, `persona_tag`
 - [x] Embeddings via local `sentence-transformers` (`BAAI/bge-small-en-v1.5`)
 - [x] Index into ChromaDB; verify with a manual query script (`ingestion/query_test.py`)
 - [x] Hybrid retrieval: dense + keyword (BM25) fusion, cross-encoder rerank (`ms-marco-MiniLM-L-6-v2`)
-- [ ] Target **10+ sources** indexed, weighted toward free-and-legal ones
+- [x] Target **10+ sources** indexed across 3+ investors
 
 ## Checkpoint 3 — RAG Q&A with citations (the headline feature)
 **Exit criterion:** ask a question → get an answer with exact passage + book + author + page, verified against retrieved chunks.
 
-- [ ] Retrieval endpoint: query → top-k chunks
-- [ ] (Optional) reranking step for quality
-- [ ] Prompt template forcing **structured citations tied to retrieved `chunk_id`s**
-- [ ] Post-generation guard: verify each cited chunk was actually in the retrieved set (no fabricated cites)
-- [ ] `/chat` endpoint returns `{answer, citations[], contexts[]}`
-- [ ] React chat UI + **Citation Renderer** component (click to expand source passage)
-- [ ] One persona (Buffett) working end-to-end — **this is the core demo milestone**
+- [x] Retrieval: query → top-k chunks (used inside `/chat`, no separate endpoint)
+- [x] Reranking and query rewriting
+- [x] Prompt template forcing **citations tied to retrieved chunks**
+- [x] Post-generation guard: drop fabricated citations, flag unverified quotes
+- [x] `/chat` endpoint returns `{answer, citations[], contexts[]}`
+- [x] React chat UI + **Citation Renderer** component (click to expand source passage)
+- [x] Offline tests (fake LLM, fake search)
+- [x] Live check: real questions through the real model; model replaced (old one retired by NVIDIA)
+      and token limits raised
+- [ ] Cut answer time (~25 s for questions asked together) or stream it
+- [ ] Pin dependency versions; GitHub Actions for tests, lint and build
 
 ## Checkpoint 4 — Investor personas & routing
 **Exit criterion:** user picks or is auto-routed to a persona; each gives distinctly different, in-character, sourced answers.
 
-- [ ] Persona definitions: Buffett (value/moat), Lynch (PEG/growth), Dalio (macro/risk parity),
-      Graham (deep value), Ackman (activist) — distinct system prompts + retrieval filters
-- [ ] Manual persona switcher in UI
-- [ ] Auto persona router = **prompt/embedding classifier** (CORE) — not LoRA
-- [ ] Each persona retrieves preferentially from its own author's texts (metadata filter)
+- [ ] Start a ~20-question eval set now; record a baseline before changing anything
+- [ ] Persona definitions: Buffett (value/moat), Lynch (PEG/growth), Dalio (macro/risk parity)
+- [ ] Each persona searches its own texts **plus** the shared `reference` layer (MIT, Damodaran),
+      labelled "Textbook" in citations
+- [ ] `GET /personas` + persona switcher in UI
+- [ ] Auto router = **prompt/embedding classifier**
+- [ ] Then Graham, Ackman, Marks as sources allow
 
-## Checkpoint 5 — Live market grounding
-**Exit criterion:** "Would Buffett buy this at today's P/E?" pulls real numbers and reasons over them.
+## Checkpoint 5 — Live market grounding + research agent
+**Exit criterion:** "Would Buffett buy this at today's P/E?" pulls real numbers and reasons over them, and the UI shows the steps taken.
 
-- [ ] yfinance integration: price, P/E, market cap, fundamentals
+- [ ] yfinance: price, P/E, market cap, fundamentals (US + Indian `.NS` / `.BO` tickers; no NSEpy)
 - [ ] FRED API for macro indicators (rates, inflation) — needs free API key
-- [ ] NSEpy for Indian NSE/BSE data
-- [ ] Grounding layer injects live metrics into the persona prompt
 - [ ] Caching for market data (avoid rate limits / repeat calls)
+- [ ] LangGraph agent: route → plan → search and/or market data → grade evidence → retry (max 2)
+      → answer → verify citations → one revision
+- [ ] Honest refusal when evidence stays weak
+- [ ] Stream the agent trace and answer to the UI
+- [ ] Compare against the plain pipeline on the eval set; drop the retry loop if it doesn't help
 
-## Checkpoint 6 — RAGAS hallucination guard
+## Checkpoint 6 — Evaluation & hallucination guard
 **Exit criterion:** every answer shows a faithfulness score; you have a benchmark table.
 
-- [ ] Build hand-labeled eval set (~30–50 Q&A pairs)
+- [ ] Grow the eval set to ~30–50 Q&A pairs, incl. questions that should be refused
 - [ ] RAGAS wired: faithfulness + answer-relevancy (no ground truth needed),
       context-precision/recall (needs ground truth)
 - [ ] Faithfulness score **displayed as a badge on every chat response**
-- [ ] Benchmark report: baseline LLM vs RAG (vs fine-tuned router if STRETCH done)
+- [ ] Benchmark report: baseline LLM vs plain RAG vs research agent
 
-## Checkpoint 7 — PLUS features
+## Checkpoint 7 — Debate Mode and PLUS features
 **Exit criterion:** core is rock-solid; these add demo wow-factor.
 
-- [ ] **Debate Mode:** two persona agents argue opposite sides, each sourced only from its own texts
-- [ ] **Portfolio Thesis Tracker:** user adds holdings → each evaluated through each persona's
-      framework → alert when market conditions break the thesis
+- [ ] **Debate Mode (CORE, LangGraph):** opening A → opening B → rebuttals → neutral judge,
+      each side sourced only from its own texts
+- [ ] **Buy checklist:** pass/fail per criterion, with a citation and a live number
+- [ ] **Compare investors:** one question, three cited answers side by side
 - [ ] **Document Ingestion UI:** user uploads a PDF → auto chunk + embed + queryable in same session
+- [ ] **Chat history** in MongoDB, with follow-up questions
+- [ ] **Portfolio check:** on demand, each holding against each persona (no alerts)
 
 ## Checkpoint 8 — STRETCH / research contributions
 **Exit criterion:** only start if Checkpoints 1–7 are done and stable.
 
-- [ ] LoRA / QLoRA fine-tune Mistral-7B as persona router (needs 16GB+ GPU) — compare vs classifier
 - [ ] Historical Backtester: test one cited rule (e.g. Lynch PEG<1) on NSE/BSE historical data
 - [ ] Cross-market thesis validation (US philosophy vs Indian market data)
 - [ ] Research paper: multi-persona RAG + RAGAS hallucination evaluation
@@ -111,33 +121,46 @@ Don't build everything at once. Tag each feature and protect the core.
 
 ---
 
+## Books to obtain (by hand)
+
+Save as text-based PDFs (not scans, no copy protection) in `ingestion/corpus/` with **exactly**
+these names, since the name sets the title, author and persona. If the edition differs, change the year.
+
+| Priority | Book | Filename |
+|---|---|---|
+| 1 | One Up on Wall Street — Lynch | `lynch_1989_one-up-on-wall-street.pdf` |
+| 1 | Big Debt Crises — Dalio (free by email from principles.com) | `dalio_2018_big-debt-crises.pdf` |
+| 2 | The Intelligent Investor — Graham | `graham_1973_the-intelligent-investor.pdf` |
+| 3 | Beating the Street — Lynch | `lynch_1993_beating-the-street.pdf` |
+| 3 | The Changing World Order — Dalio | `dalio_2021_the-changing-world-order.pdf` |
+| 3 | The Most Important Thing — Marks | `marks_2011_the-most-important-thing.pdf` |
+
+Then run `python ingestion/ingest_corpus.py <name without .pdf>`.
+
+---
+
 ## Resources Required
 
 ### Accounts / software (all have free tiers)
 | Need | Choice | Cost |
 |---|---|---|
-| LLM generation | Google Gemini API (free Flash tier) | Free → ~$0–20/mo if heavy |
+| LLM generation | NVIDIA NIM (Nemotron) | Free tier |
 | LLM fallback | Anthropic Claude API (Haiku cheap) | Pay-as-you-go, optional |
 | Embeddings | `sentence-transformers` local / `text-embedding-004` | Free (local) |
 | Vector DB | ChromaDB (local) | Free |
 | Vector DB (prod, optional) | Pinecone starter | Free tier |
 | Database | MongoDB Atlas M0 | Free |
-| Market data | yfinance, NSEpy | Free |
+| Market data | yfinance | Free |
 | Macro data | FRED API (free key) | Free |
 | Eval | RAGAS (OSS) | Free |
 | PDF parsing | PyMuPDF | Free |
 | Hosting | Render/Railway + Vercel/Netlify + HF Spaces | Free tiers |
 | CI / VCS | GitHub + Actions | Free |
 
-**Realistic cash budget: ₹0 for CORE.** Only likely paid items: Colab Pro (~₹1,000/mo) or
-free Kaggle GPU for LoRA, plus minor LLM API overage. The whole core can run on ₹0.
+**Realistic cash budget: ₹0 for CORE.** The only likely paid item is minor LLM API overage. The whole core can run on ₹0.
 
 ### Compute
 - **Dev:** any 8–16GB RAM laptop (ChromaDB + local embeddings run on CPU).
-- **LoRA fine-tuning (STRETCH):** 16GB+ VRAM GPU. Options, best first:
-  1. University ML lab GPU (ask early), 2. Kaggle (free T4×2, 30h/wk),
-  3. Colab Pro (paid), 4. rent A10/A100 hourly (RunPod/Lambda) for the final run only.
-  Use **QLoRA (4-bit)** to fit Mistral-7B in ~12–16GB.
 
 ### Data / copyright (important)
 - **Free & publishable:** Berkshire letters 1977–2023, Dalio *Principles* (free PDF),
@@ -149,17 +172,17 @@ free Kaggle GPU for LoRA, plus minor LLM API overage. The whole core can run on 
 ### Skills to line up
 - Python async + FastAPI + Pydantic · RAG fundamentals (chunking, embeddings, vector search,
   reranking, prompt design) · React + Tailwind + streaming responses · MongoDB modeling ·
-  (STRETCH) HuggingFace PEFT/LoRA + bitsandbytes · Docker + one deploy target.
+  LangGraph · Docker + one deploy target.
 
 ### Team split (from PDF)
-- **A — RAG/LLM:** ingestion, chunking, vector DB, retrieval/rerank, RAGAS, LoRA.
+- **A — RAG/LLM:** ingestion, chunking, vector DB, retrieval/rerank, RAGAS.
 - **B — Agent Logic:** persona prompts/routing, Debate Mode, market grounding, portfolio loop, backtester.
 - **C — Frontend/Data/DevOps:** React chat + citation renderer, dashboard, upload UI, Mongo layer, Docker/deploy/CI.
 
 ---
 
 ## Top Risks
-- **LoRA eats the schedule** → keep it STRETCH; ship classifier router as CORE.
+- **Agent loops add latency** → cap retries at 2; keep them only if the eval set improves.
 - **Copyright on books** → free corpus for public deploy, copyrighted local-only.
 - **Weak retrieval** → invest in chunking + reranking early; measure with RAGAS.
 - **Citation fabrication** → verify cited chunks were actually retrieved.
