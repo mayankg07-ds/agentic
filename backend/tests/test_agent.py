@@ -158,6 +158,12 @@ def test_verdict_parsing():
                    6: ("N", "made up"), 7: ("-", ""), 8: ("N", "")}
 
 
+def test_refusal_shows_no_source_tags():
+    r = rag.finish(f"{rag.REFUSAL_TAG} No definition [S2]. S1 mentions it; S2 does not; S3–S6 and the S&P 500 differ.", [])
+    assert r["answer"] == ("No definition. One source mentions it; one source does not; "
+                           "some sources and the S&P 500 differ.")
+
+
 def test_refusal_is_recognised(go):
     r, steps = go(Script(answers=[f"{rag.REFUSAL_TAG} Nothing here about TikTok [S1]."]))
     assert r["refused"] and r["answer"].startswith("Nothing here") and "[" not in r["answer"]

@@ -1,0 +1,14 @@
+{
+  "_about": "Extra questions for eval/benchmark.py. 'live' questions need current market data. 'refuse' topics were confirmed absent from that investor's texts by keyword search.",
+  "questions": [
+    {"id": "k1", "q": "How does ITC look today by Buffett's standards?", "persona": "buffett", "live": true},
+    {"id": "k2", "q": "Is Apple's current valuation a reason for caution?", "persona": "marks", "live": true},
+    {"id": "k3", "q": "How does Coca-Cola's price today compare with what Buffett calls a sensible price?", "persona": "buffett", "live": true},
+    {"id": "k4", "q": "What do today's bond yields mean for an all weather portfolio?", "persona": "dalio", "live": true},
+    {"id": "r3", "q": "What does Buffett think about buying Bitcoin?", "persona": "buffett", "refuse": true},
+    {"id": "r4", "q": "What is Buffett's opinion of Tesla's cars?", "persona": "buffett", "refuse": true},
+    {"id": "r5", "q": "How does Dalio use meditation to make decisions?", "persona": "dalio", "refuse": true},
+    {"id": "r6", "q": "What does Dalio think of Nvidia's share price?", "persona": "dalio", "refuse": true},
+    {"id": "r7", "q": "What did Howard Marks say about Herbalife?", "persona": "marks", "refuse": true}
+  ]
+}

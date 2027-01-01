@@ -30,3 +30,6 @@ models/
 .idea/
 Thumbs.db
 .DS_Store
+
+# --- Benchmark answers (contain passages from the books) ---
+eval/runs/

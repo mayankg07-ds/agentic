@@ -303,11 +303,25 @@ async def generate(query: str, persona: Persona, hits: list[dict], llm, *,
     return text
 
 
+_BARE_TAG = re.compile(r"\bS\d+(\s*(?:[-–,]|and)\s*S\d+)*\b")
+
+
+def _untag(text: str) -> str:
+    """Refusals cite nothing, so source tags would mean nothing to the reader."""
+    def name(m: re.Match) -> str:
+        words = "some sources" if m[1] else "one source"
+        before = text[: m.start()].rstrip()
+        return words.capitalize() if not before or before[-1] in ".!?" else words
+
+    text = _TAG_GROUP.sub("", text)
+    return re.sub(r"\s+([.,;])", r"\1", _BARE_TAG.sub(name, text)).strip()
+
+
 def finish(text: str, hits: list[dict], query: str = "") -> dict:
     """Turn raw model text into a checked answer: {answer, citations, warnings, refused}."""
     if text.lstrip("*_ ").startswith(REFUSAL_TAG):
         body = text.split(REFUSAL_TAG, 1)[1].strip("*_ \n")
-        return {"answer": _TAG_GROUP.sub("", body).strip() or NO_SOURCES_ANSWER,
+        return {"answer": _untag(body) or NO_SOURCES_ANSWER,
                 "citations": [], "warnings": [], "refused": True}
     final, citations, warnings = process_citations(text.replace(REFUSAL_TAG, ""), hits)
     warnings += check_quotes(final, hits) + check_numbers(final, hits, query)
