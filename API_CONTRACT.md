@@ -98,7 +98,7 @@ Steps: `search`, `market`, `opening`, `rebuttal`, `judge`.
     "quote": "...", "citation": { /* see below */ }
   }],
   "judge": [{ "question": "...", "quote": "...", "citation": {...} }],   // what figures can't settle
-  "years": [{ "year_end": "2026-03-31", "net_income": 0, "equity": 0, "total_debt": 0, "long_term_debt": 0, "free_cash_flow": 0, "shares": 0 }],
+  "years": [{ "year_end": "2026-03-31", "net_income": 0, "equity": 0, "total_debt": 0, "long_term_debt": 0, "free_cash_flow": 0, "shares": 0, "current_assets": 0, "current_liabilities": 0 }],
   "financial_currency": "INR", "note": "..."
 }
 ```

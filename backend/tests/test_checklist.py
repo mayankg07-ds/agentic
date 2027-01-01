@@ -9,7 +9,8 @@ from app.services import market, personas
 
 QUOTE = {"symbol": "ABC", "name": "ABC Ltd", "currency": "USD", "price": 10.0, "pe": 20.0, "as_of": "2026-12-31",
          "source": "Yahoo Finance", "type": "EQUITY", "sector": "Industrials", "financial_currency": "USD",
-         "debt_to_equity_pct": 40.0, "dividend_yield_pct": 2.0, "total_debt": 100.0, "total_cash": 20.0}
+         "debt_to_equity_pct": 40.0, "dividend_yield_pct": 2.0, "total_debt": 100.0, "total_cash": 20.0,
+         "market_cap": 1500.0, "price_to_book": 1.0}
 
 
 def q(**kw):
@@ -19,7 +20,8 @@ def q(**kw):
 def years(**rows):
     """years(net_income=[...], equity=[...]); anything not given is None."""
     n = len(next(iter(rows.values())))
-    keys = ("net_income", "equity", "total_debt", "long_term_debt", "free_cash_flow", "shares")
+    keys = ("net_income", "equity", "total_debt", "long_term_debt", "free_cash_flow", "shares",
+            "current_assets", "current_liabilities")
     return [{"year_end": f"{2022 + i}-12-31", **{k: rows[k][i] if k in rows else None for k in keys}} for i in range(n)]
 
 
@@ -76,6 +78,30 @@ def growing(rate, n=4, shares=10.0):
     (c.durable_growth, q(), growing(.101), "pass"),
     (c.durable_growth, q(), growing(.03), "mixed"),
     (c.durable_growth, q(), growing(-.03), "fail"),
+    (c.strong_finances, q(), years(current_assets=[20], current_liabilities=[10], long_term_debt=[10]), "pass"),
+    (c.strong_finances, q(), years(current_assets=[20], current_liabilities=[10]), "pass"),              # no debt row
+    (c.strong_finances, q(), years(current_assets=[20], current_liabilities=[10], long_term_debt=[11]), "mixed"),
+    (c.strong_finances, q(), years(current_assets=[19], current_liabilities=[10], long_term_debt=[11]), "fail"),
+    (c.strong_finances, q(), years(equity=[1]), "unknown"),
+    (c.strong_finances, q(sector="Utilities"), years(equity=[10], total_debt=[20]), "pass"),
+    (c.strong_finances, q(sector="Utilities"), years(equity=[10], total_debt=[21]), "fail"),
+    (c.earnings_every_year, q(), years(net_income=[10, 2, 9]), "pass"),
+    (c.earnings_every_year, q(), years(net_income=[10, 0, 9]), "fail"),
+    (c.dividend_record, q(dividend_streak=20), [], "pass"),
+    (c.dividend_record, q(dividend_streak=19), [], "mixed"),
+    (c.dividend_record, q(dividend_streak=9), [], "fail"),
+    (c.dividend_record, q(dividend_streak=0), [], "fail"),
+    (c.dividend_record, q(), [], "unknown"),
+    (c.modest_growth, q(), growing(.0295), "pass"),
+    (c.modest_growth, q(), growing(.02), "fail"),
+    (c.moderate_pe, q(), years(net_income=[1, 100, 100, 100]), "pass"),                                 # exactly 15
+    (c.moderate_pe, q(), years(net_income=[500, 90, 100, 100]), "fail"),                                # last three only
+    (c.moderate_pe, q(financial_currency="TWD"), years(net_income=[100] * 3), "unknown"),
+    (c.moderate_pe, q(), years(net_income=[-9, -9, -9]), "fail"),
+    (c.moderate_assets, q(price_to_book=1.5), [], "pass"),
+    (c.moderate_assets, q(market_cap=900, price_to_book=2.5), years(net_income=[100] * 3), "pass"),     # his own example
+    (c.moderate_assets, q(market_cap=900, price_to_book=2.6), years(net_income=[100] * 3), "fail"),
+    (c.moderate_assets, q(price_to_book=-3.0), years(net_income=[100] * 3), "fail"),
 ])
 def test_rules(check, live, accounts, want):
     status, finding = check(live, accounts)
@@ -151,6 +177,16 @@ def test_yearly_accounts_are_sorted_and_empty_ones_not_cached(monkeypatch):
         market.get_years("abc")
     assert [(y["year_end"], y["net_income"], y["equity"]) for y in market.get_years("abc")] == [
         ("2024-12-31", 1.0, None), ("2025-12-31", 2.0, None)]
+    market.clear_cache()
+
+
+@pytest.mark.parametrize("years_ago, want", [([0, 1, 2], 3), ([1, 2], 2), ([2, 3], 0), ([0, 1, 3], 2), ([], 0)])
+def test_dividend_streak(monkeypatch, years_ago, want):
+    from datetime import datetime, timezone
+    now = datetime.now(timezone.utc).year
+    market.clear_cache()
+    monkeypatch.setattr(market, "_yahoo_dividend_years", lambda s: {now - n for n in years_ago})
+    assert market.get_dividend_streak("abc") == want
     market.clear_cache()
 
 

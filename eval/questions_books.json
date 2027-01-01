@@ -1,5 +1,5 @@
 {
-  "_about": "Lynch's two books and Dalio's Big Debt Crises. Expected pages were chosen by keyword-searching the PDFs before the books were searched by the app.",
+  "_about": "Lynch's two books, Dalio's Big Debt Crises, Graham's The Intelligent Investor and Marks's The Most Important Thing. Expected pages were chosen by keyword-searching the PDFs before the books were searched by the app.",
   "questions": [
     {"id": "l1", "q": "What is a tenbagger?", "persona": "lynch", "docs": ["lynch_1989_one-up-on-wall-street"], "pages": [34, 35, 42, 94]},
     {"id": "l2", "q": "What is diworseification?", "persona": "lynch", "docs": ["lynch_1989_one-up-on-wall-street"], "pages": [124, 157, 158, 159]},
@@ -11,6 +11,17 @@
     {"id": "c1", "q": "What is a beautiful deleveraging?", "persona": "dalio", "docs": ["dalio_2018_big-debt-crises"], "pages": [12, 28, 32, 34, 35, 38, 156]},
     {"id": "c2", "q": "What does it mean when a central bank is pushing on a string?", "persona": "dalio", "docs": ["dalio_2018_big-debt-crises"], "pages": [36, 37]},
     {"id": "c3", "q": "What led to hyperinflation in Weimar Germany?", "persona": "dalio", "docs": ["dalio_2018_big-debt-crises"]},
-    {"id": "c4", "q": "How did President Hoover respond to the Great Depression?", "persona": "dalio", "docs": ["dalio_2018_big-debt-crises"]}
+    {"id": "c4", "q": "How did President Hoover respond to the Great Depression?", "persona": "dalio", "docs": ["dalio_2018_big-debt-crises"]},
+    {"id": "g1", "q": "What tests should a defensive investor's stock pass?", "persona": "graham", "docs": ["graham_1973_the-intelligent-investor"], "pages": [351, 362, 363, 364]},
+    {"id": "g2", "q": "How should a defensive investor divide money between bonds and stocks?", "persona": "graham", "docs": ["graham_1973_the-intelligent-investor"], "pages": [36, 41, 43, 102, 103, 104, 105]},
+    {"id": "g3", "q": "What separates an investment operation from speculation?", "persona": "graham", "docs": ["graham_1973_the-intelligent-investor"], "pages": [32, 44]},
+    {"id": "g4", "q": "Why is margin of safety the central concept of investment?", "persona": "graham", "docs": ["graham_1973_the-intelligent-investor"], "pages": [526, 527, 528, 529, 530, 531, 532, 533, 534, 535, 537]},
+    {"id": "g5", "q": "How does dollar-cost averaging work?", "persona": "graham", "docs": ["graham_1973_the-intelligent-investor"], "pages": [16, 43, 89, 132]},
+    {"id": "g6", "q": "When does a stock priced below its net current assets count as a bargain?", "persona": "graham", "docs": ["graham_1973_the-intelligent-investor"], "pages": [47, 180, 215, 399, 405]},
+    {"id": "g7", "q": "Why should an enterprising investor be wary of new issues?", "persona": "graham", "docs": ["graham_1973_the-intelligent-investor"], "pages": [148, 153, 157]},
+    {"id": "h1", "q": "Why is investing like amateur tennis, a loser's game?", "persona": "marks", "docs": ["marks_2013_the-most-important-thing-illuminated"], "pages": [190, 191]},
+    {"id": "h2", "q": "What are alternative histories and what do they say about luck?", "persona": "marks", "docs": ["marks_2013_the-most-important-thing-illuminated"], "pages": [67, 71, 89, 181, 184, 187]},
+    {"id": "h3", "q": "Why do forced sellers create opportunities?", "persona": "marks", "docs": ["marks_2013_the-most-important-thing-illuminated"], "pages": [158, 159]},
+    {"id": "h4", "q": "How does asymmetry show that an investor adds value?", "persona": "marks", "docs": ["marks_2013_the-most-important-thing-illuminated"], "pages": [220, 226, 227, 241]}
   ]
 }

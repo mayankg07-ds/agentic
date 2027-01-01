@@ -31,6 +31,16 @@ const EXAMPLES = {
     'Which assets do well when inflation rises?',
     'How do you build a portfolio that needs no forecasts?',
   ],
+  lynch: [
+    'How can an ordinary person find a tenbagger?',
+    'What should I be able to say before buying a stock?',
+    'What is diworseification?',
+  ],
+  graham: [
+    "What tests should a defensive investor's stock pass?",
+    'How should I split my money between bonds and stocks?',
+    'Why does a margin of safety matter?',
+  ],
 }
 
 export default function Chat() {

@@ -72,8 +72,7 @@ Don't build everything at once. Tag each feature and protect the core.
       | Right document found | 9/22 (41%) | 18/22 (82%) |
       | Right page found | 9/15 (60%) | 12/15 (80%) |
 
-- [x] Personas live: Buffett, Marks, Ackman, Dalio, Lynch
-- [ ] Graham: defined, switches on by itself once his book is ingested
+- [x] Personas live: Buffett, Marks, Ackman, Dalio, Lynch, Graham
 - [x] Each persona searches its own texts **plus** the shared `reference` layer (MIT, Damodaran),
       labelled "Textbook" in citations
 - [x] `GET /personas` + persona switcher in UI
@@ -81,7 +80,11 @@ Don't build everything at once. Tag each feature and protect the core.
 - [x] Eval questions for Lynch's books and Big Debt Crises: right book 10/11, right page 8/9
 - [x] Rebalanced routing after adding them (bigger books were winning on one lucky passage):
       25/32 → 28/32, held out 13/16 → 14/16, now across five investors
-- [ ] Add routing and retrieval eval questions for Graham with his book
+- [x] Eval questions for Graham's and Marks's books. All book questions: right investor 21/22, right
+      document 21/22, right page 19/20; the main set did not change (28/32, 17/22, 12/15)
+- [x] Both books are commentary editions, so other people's text is removed from the app's copy and
+      checked: none of Graham's or Marks's own text lost on the pages kept
+- [ ] Graham's appendixes are left out; "The New Speculation in Common Stocks" is his and could be added
 - [ ] MIT slides with formulas extract poorly (e.g. modified duration); find a prose source
 
 ## Checkpoint 5 — Live market grounding + research agent
@@ -89,7 +92,7 @@ Don't build everything at once. Tag each feature and protect the core.
 
 - [x] yfinance: price, P/E, market cap, fundamentals (US + Indian `.NS` / `.BO` tickers; no NSEpy)
 - [x] FRED API for macro indicators (rates, inflation, unemployment)
-- [ ] Add `FRED_API_KEY` to `backend/.env` and test it live (until then: 10-year Treasury yield only)
+- [x] `FRED_API_KEY` added and tested live: Fed funds rate, 10-year yield, inflation, unemployment
 - [x] Caching for market data (avoid rate limits / repeat calls)
 - [x] LangGraph agent: route → plan → search + market data → answer → check → one revision
 - [x] Check every figure in an answer against its sources
@@ -145,7 +148,7 @@ Don't build everything at once. Tag each feature and protect the core.
 - [x] **Buy checklist:** met / partly / not met per criterion, each with an exact quote, its page and the
       company's figures. Buffett, Lynch and Ackman; no language model, so results are repeatable
 - [x] Says whether each cutoff is the book's or ours, and lists what numbers can't settle
-- [ ] Graham's checklist once his book is added (his tests are mostly numeric, so it should suit him best)
+- [x] Graham's checklist: six of his seven defensive tests, all with his own cutoffs
 - [ ] **Compare investors:** one question, three cited answers side by side
 - [ ] **Document Ingestion UI:** user uploads a PDF → auto chunk + embed + queryable in same session
 - [ ] **Chat history** in MongoDB, with follow-up questions
@@ -172,17 +175,17 @@ Don't build everything at once. Tag each feature and protect the core.
 Run `python ingestion/prepare_books.py <folder with the PDFs>`: it copies and renames them. By hand:
 save text-based PDFs (not scans, no copy protection) in `ingestion/corpus/` with **exactly** these
 names, since the name sets the title, author and persona. If the edition differs, change the year.
-Avoid editions with other people's commentary (Jason Zweig's Graham, "Illuminated" Marks): it would
-be credited to the wrong person.
+Use the script for editions with other people's commentary (Jason Zweig's Graham, "Illuminated" Marks).
+It removes their text, which would otherwise be credited to the wrong person.
 
 | Priority | Book | Filename |
 |---|---|---|
 | ✅ | One Up on Wall Street — Lynch | `lynch_1989_one-up-on-wall-street.pdf` |
 | ✅ | Big Debt Crises — Dalio | `dalio_2018_big-debt-crises.pdf` |
-| 1 | The Intelligent Investor — Graham | `graham_1973_the-intelligent-investor.pdf` |
+| ✅ | The Intelligent Investor — Graham | `graham_1973_the-intelligent-investor.pdf` |
 | ✅ | Beating the Street — Lynch | `lynch_1993_beating-the-street.pdf` |
 | 3 | The Changing World Order — Dalio | `dalio_2021_the-changing-world-order.pdf` |
-| 2 | The Most Important Thing — Marks | `marks_2011_the-most-important-thing.pdf` |
+| ✅ | The Most Important Thing — Marks | `marks_2011_the-most-important-thing.pdf` |
 
 Then run `python ingestion/ingest_corpus.py <name without .pdf>`.
 

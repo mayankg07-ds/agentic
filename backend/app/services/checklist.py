@@ -222,11 +222,94 @@ def durable_growth(q: dict, years: list[dict]) -> Result:
     return (PASS if rate >= 10 else MIXED), text + "."
 
 
+# --------------------------------------------------------------------------- Graham
+def strong_finances(q: dict, years: list[dict]) -> Result:
+    if q["sector"] == "Utilities":                     # he sets utilities a different test
+        ys = _have(years, "equity", "total_debt")
+        if not ys:
+            return NO_DATA
+        y = ys[-1]
+        if y["equity"] <= 0:
+            return FAIL, "It owes more than everything it owns."
+        return (PASS if y["total_debt"] <= 2 * y["equity"] else FAIL), \
+            f"Debt is {y['total_debt'] / y['equity']:.1f} times equity. Graham allows a utility up to 2."
+    ys = _have(years, "current_assets", "current_liabilities")
+    if not ys or ys[-1]["current_liabilities"] <= 0:
+        return NO_DATA
+    y = ys[-1]
+    ratio, spare = y["current_assets"] / y["current_liabilities"], y["current_assets"] - y["current_liabilities"]
+    debt = y["long_term_debt"] or 0                    # Yahoo leaves the row out when there is none
+    met = (ratio >= 2) + (debt <= spare)
+    return (FAIL, MIXED, PASS)[met], (
+        f"Current assets are {ratio:.1f} times current liabilities, and long-term debt is "
+        f"{'within' if debt <= spare else 'above'} its net current assets.")
+
+
+def earnings_every_year(q: dict, years: list[dict]) -> Result:
+    ys = _have(years, "net_income")
+    if len(ys) < 3:
+        return NO_DATA
+    losses = [y["year_end"][:4] for y in ys if y["net_income"] <= 0]
+    return (FAIL, f"It made a loss in {', '.join(losses)}.") if losses else \
+        (PASS, f"Profitable every year over {_span(ys)}.")
+
+
+def dividend_record(q: dict, years: list[dict]) -> Result:
+    n = q.get("dividend_streak")
+    if n is None:
+        return NO_DATA
+    if n == 0:
+        return FAIL, "It paid no dividend in the last year."
+    return (PASS if n >= 20 else MIXED if n >= 10 else FAIL), f"It has paid a dividend {n} years in a row."
+
+
+def modest_growth(q: dict, years: list[dict]) -> Result:
+    rate, text = growth(years)
+    if rate is None:
+        return (FAIL if text.startswith("It made a loss") and "mean nothing" not in text else UNKNOWN), text
+    if rate <= 0:
+        return FAIL, f"Profit per share shrank {-rate:.1f}% a year."
+    return (PASS if rate >= 2.9 else FAIL), text + "."
+
+
+def _average_pe(q: dict, years: list[dict]) -> tuple[Optional[float], Result]:
+    """(price against the last three years' average profit, a result if that can't be worked out)"""
+    ys = _have(years, "net_income")[-3:]
+    if len(ys) < 3 or not q["market_cap"]:
+        return None, NO_DATA
+    if q["currency"] != q["financial_currency"]:
+        return None, (UNKNOWN, "Its shares and its accounts are in different currencies.")
+    profit = sum(y["net_income"] for y in ys) / 3
+    return (q["market_cap"] / profit, NO_DATA) if profit > 0 else (None, (FAIL, "It made no profit on average over three years."))
+
+
+def moderate_pe(q: dict, years: list[dict]) -> Result:
+    pe, problem = _average_pe(q, years)
+    return problem if pe is None else (
+        PASS if pe <= 15 else FAIL, f"The price is {pe:.1f} times its average profit of the last three years.")
+
+
+def moderate_assets(q: dict, years: list[dict]) -> Result:
+    pb = q["price_to_book"]
+    if pb is None:
+        return NO_DATA
+    if pb <= 0:
+        return FAIL, "It owes more than everything it owns."
+    pe, problem = _average_pe(q, years)
+    if pb <= 1.5:
+        return PASS, f"The price is {pb:.1f} times book value."
+    if pe is None:
+        return problem if problem[0] == UNKNOWN else (FAIL, f"The price is {pb:.1f} times book value, and it has no profit to offset that.")
+    return (PASS if pe * pb <= 22.5 else FAIL), \
+        f"The price is {pb:.1f} times book value. Multiplied by its P/E of {pe:.1f}, that is {pe * pb:.0f}."
+
+
 # --------------------------------------------------------------------------- the checklists
 _LETTER_2014 = ("berkshire_2014", 22)
 _LETTER_2007 = ("berkshire_2007", 5)
 _ONE_UP = "lynch_1989_one-up-on-wall-street"
 _PERSHING = ("pershing_2021", 7)
+_GRAHAM = "graham_1973_the-intelligent-investor"
 _QUALITIES = ("dominant market positions, substantial free cash flow generation, high returns on "
               "capital, pricing power, and strong balance sheets")
 
@@ -269,6 +352,29 @@ CRITERIA: dict[str, tuple[Criterion, ...]] = {
         Criterion("growth", "Long-term durable growth", Quote(*_PERSHING, "long-term durable growth"),
                   "Profit per share growing at least 10% a year. Shrinking is a fail.", "ours", durable_growth),
     ),
+    # His seven tests for the defensive investor. Size, the first, is under JUDGE: his figure is in 1972 dollars.
+    "graham": (
+        Criterion("finances", "A strong financial condition", Quote(
+            _GRAHAM, 362, "current assets should be at least twice current liabilities"),
+            "Current assets at least twice current liabilities, and long-term debt no higher than the "
+            "difference between them. One of the two counts as partly met.", "book", strong_finances, financials=False),
+        Criterion("stability", "Earnings every year", Quote(
+            _GRAHAM, 362, "Some earnings for the common stock in each of the past ten years"),
+            "No yearly loss. Graham asks for ten years; about four are available here.", "book", earnings_every_year),
+        Criterion("dividends", "An unbroken dividend record", Quote(
+            _GRAHAM, 362, "Uninterrupted payments for at least the past 20 years"),
+            "20 years in a row. 10 to 19 counts as partly met.", "book", dividend_record),
+        Criterion("growth", "Some growth in earnings", Quote(
+            _GRAHAM, 362, "A minimum increase of at least one-third in per-share earnings in the past ten years"),
+            "At least 2.9% a year, which adds up to one-third over ten years. About four years are available here.",
+            "book", modest_growth),
+        Criterion("pe", "A moderate P/E ratio", Quote(
+            _GRAHAM, 363, "Current price should not be more than 15 times average"),
+            "No more than 15 times the average profit of the last three years.", "book", moderate_pe),
+        Criterion("assets", "A moderate price for its assets", Quote(
+            _GRAHAM, 363, "the product of the multiplier times the ratio of price to book value should not exceed 22.5"),
+            "No more than 1.5 times book value, or P/E times price-to-book no higher than 22.5.", "book", moderate_assets),
+    ),
 }
 
 # What the investor also asks for and no figure can settle.
@@ -286,6 +392,12 @@ JUDGE: dict[str, tuple[tuple[str, Quote], ...]] = {
     "ackman": (
         ("Does it dominate its market, and can it raise prices?", Quote(*_PERSHING, _QUALITIES)),
         ("Is it simple and predictable?", Quote("pershing_2021", 3, "business quality, simplicity, predictability, and free-cash-flow generation")),
+    ),
+    "graham": (
+        ("Is it large enough? He set $100 million of yearly sales in the early 1970s, worth several times that today.", Quote(
+            _GRAHAM, 362, "not less than $100 million of annual sales for an industrial company")),
+        ("Have you analysed it thoroughly, or are you speculating?", Quote(
+            _GRAHAM, 32, "An investment operation is one which, upon thorough analysis")),
     ),
 }
 
@@ -317,6 +429,11 @@ def build(company: str, persona_id: str) -> dict:
         years = market.get_years(q["symbol"])
     except market.MarketUnavailable:
         years = []
+    if persona.id == "graham":
+        try:
+            q = {**q, "dividend_streak": market.get_dividend_streak(q["symbol"])}
+        except market.MarketUnavailable:
+            pass
 
     criteria = []
     for c in CRITERIA[persona.id]:

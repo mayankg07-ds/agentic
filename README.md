@@ -1,7 +1,7 @@
 # Oracle Finance
 
 A multi-investor RAG agent: ask about investing or a company today, and get an answer grounded in what great investors
-actually wrote (Buffett, Marks, Lynch, Dalio, Ackman; Graham once his book is added), **cited to the exact passage, book and page**.
+actually wrote (Buffett, Graham, Lynch, Marks, Dalio, Ackman), **cited to the exact passage, book and page**.
 For education, not financial advice.
 
 > Plan & checklists: [PROJECT_PLAN.md](PROJECT_PLAN.md) · API spec: [API_CONTRACT.md](API_CONTRACT.md)

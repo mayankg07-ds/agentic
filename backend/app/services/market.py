@@ -138,7 +138,8 @@ def get_quote(symbol: str) -> dict:
 
 
 _YEARLY = {"net_income": "Net Income", "equity": "Stockholders Equity", "total_debt": "Total Debt",
-           "long_term_debt": "Long Term Debt", "free_cash_flow": "Free Cash Flow", "shares": "Ordinary Shares Number"}
+           "long_term_debt": "Long Term Debt", "free_cash_flow": "Free Cash Flow", "shares": "Ordinary Shares Number",
+           "current_assets": "Current Assets", "current_liabilities": "Current Liabilities"}
 
 
 def _yahoo_years(symbol: str) -> dict[str, dict[str, float]]:
@@ -172,6 +173,30 @@ def get_years(symbol: str) -> list[dict]:
         return years
 
     return _cached(("years", symbol), SYMBOL_TTL, load)
+
+
+def _yahoo_dividend_years(symbol: str) -> set[int]:
+    import yfinance as yf
+
+    try:
+        return {day.year for day in yf.Ticker(symbol).dividends.index}
+    except Exception as e:
+        raise MarketUnavailable(f"Yahoo Finance did not return dividends for {symbol}.") from e
+
+
+def get_dividend_streak(symbol: str) -> int:
+    """Calendar years in a row with a dividend, up to this year or, early in the year, last year."""
+    symbol = symbol.strip().upper()
+
+    def load() -> int:
+        paid, year = _yahoo_dividend_years(symbol), datetime.now(timezone.utc).year
+        year -= year not in paid
+        n = 0
+        while year - n in paid:
+            n += 1
+        return n
+
+    return _cached(("dividends", symbol), SYMBOL_TTL, load)
 
 
 # --------------------------------------------------------------------------- macro
