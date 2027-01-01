@@ -31,7 +31,7 @@ PARALLEL = 3
 
 def questions() -> list[dict]:
     out = []
-    for name in ("questions.json", "questions_plain.json", "questions_benchmark.json"):
+    for name in ("questions.json", "questions_plain.json", "questions_books.json", "questions_benchmark.json"):
         out += json.loads((ROOT / "eval" / name).read_text(encoding="utf-8"))["questions"]
     return out
 

@@ -21,7 +21,7 @@ from app.services.personas import (
 from app.services.retrieval import search
 
 TOP_TOPICS = 2      # average the best N topic matches, so one lucky match can't decide
-EVIDENCE_WEIGHT = 0.2      # eval scores are flat from 0.08 to 0.5
+EVIDENCE_WEIGHT = 0.1      # higher favours whoever has the most text: big books often hold one lucky passage
 EVIDENCE_PASSAGES = 20
 
 

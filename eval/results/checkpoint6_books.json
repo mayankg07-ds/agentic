@@ -1,0 +1,84 @@
+{
+ "scores": {
+  "routing": [
+   10,
+   11
+  ],
+  "doc_hit": [
+   10,
+   11
+  ],
+  "page_hit": [
+   8,
+   9
+  ]
+ },
+ "rows": [
+  {
+   "id": "l1",
+   "routed": "lynch",
+   "doc_hit": true,
+   "page_hit": true
+  },
+  {
+   "id": "l2",
+   "routed": "lynch",
+   "doc_hit": true,
+   "page_hit": true
+  },
+  {
+   "id": "l3",
+   "routed": "lynch",
+   "doc_hit": true,
+   "page_hit": true
+  },
+  {
+   "id": "l4",
+   "routed": "lynch",
+   "doc_hit": true,
+   "page_hit": true
+  },
+  {
+   "id": "l5",
+   "routed": "lynch",
+   "doc_hit": true,
+   "page_hit": true
+  },
+  {
+   "id": "l6",
+   "routed": "lynch",
+   "doc_hit": true,
+   "page_hit": true
+  },
+  {
+   "id": "l7",
+   "routed": "dalio",
+   "doc_hit": false,
+   "page_hit": false
+  },
+  {
+   "id": "c1",
+   "routed": "dalio",
+   "doc_hit": true,
+   "page_hit": true
+  },
+  {
+   "id": "c2",
+   "routed": "dalio",
+   "doc_hit": true,
+   "page_hit": true
+  },
+  {
+   "id": "c3",
+   "routed": "dalio",
+   "doc_hit": true,
+   "page_hit": null
+  },
+  {
+   "id": "c4",
+   "routed": "dalio",
+   "doc_hit": true,
+   "page_hit": null
+  }
+ ]
+}

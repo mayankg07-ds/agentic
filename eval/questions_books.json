@@ -1,0 +1,16 @@
+{
+  "_about": "Lynch's two books and Dalio's Big Debt Crises. Expected pages were chosen by keyword-searching the PDFs before the books were searched by the app.",
+  "questions": [
+    {"id": "l1", "q": "What is a tenbagger?", "persona": "lynch", "docs": ["lynch_1989_one-up-on-wall-street"], "pages": [34, 35, 42, 94]},
+    {"id": "l2", "q": "What is diworseification?", "persona": "lynch", "docs": ["lynch_1989_one-up-on-wall-street"], "pages": [124, 157, 158, 159]},
+    {"id": "l3", "q": "What should I be able to say in a two-minute drill before buying a stock?", "persona": "lynch", "docs": ["lynch_1989_one-up-on-wall-street"], "pages": [180, 181, 182, 183, 184, 190]},
+    {"id": "l4", "q": "What can cocktail party conversations tell you about the market?", "persona": "lynch", "docs": ["lynch_1989_one-up-on-wall-street"], "pages": [88, 89]},
+    {"id": "l5", "q": "Why is a whisper stock dangerous?", "persona": "lynch", "docs": ["lynch_1989_one-up-on-wall-street"], "pages": [161, 162, 163]},
+    {"id": "l6", "q": "How did the seventh-grade students at St. Agnes pick their stocks?", "persona": "lynch", "docs": ["lynch_1993_beating-the-street"], "pages": [21, 25, 26, 27, 28, 30]},
+    {"id": "l7", "q": "What makes a savings and loan a good investment?", "persona": "lynch", "docs": ["lynch_1993_beating-the-street"], "pages": [182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192]},
+    {"id": "c1", "q": "What is a beautiful deleveraging?", "persona": "dalio", "docs": ["dalio_2018_big-debt-crises"], "pages": [12, 28, 32, 34, 35, 38, 156]},
+    {"id": "c2", "q": "What does it mean when a central bank is pushing on a string?", "persona": "dalio", "docs": ["dalio_2018_big-debt-crises"], "pages": [36, 37]},
+    {"id": "c3", "q": "What led to hyperinflation in Weimar Germany?", "persona": "dalio", "docs": ["dalio_2018_big-debt-crises"]},
+    {"id": "c4", "q": "How did President Hoover respond to the Great Depression?", "persona": "dalio", "docs": ["dalio_2018_big-debt-crises"]}
+  ]
+}

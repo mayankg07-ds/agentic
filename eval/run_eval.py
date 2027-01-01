@@ -3,6 +3,7 @@
     python eval/run_eval.py                 # print the scores
     python eval/run_eval.py --save after    # also write eval/results/after.json
     python eval/run_eval.py --plain         # everyday wording that avoids the books' terms
+    python eval/run_eval.py --books         # Lynch's books and Big Debt Crises
     python eval/run_eval.py --holdout       # routing on questions never used for tuning
 
 Routing:   did "auto" pick the expected investor?
@@ -37,9 +38,11 @@ async def main() -> None:
     ap.add_argument("--save", metavar="NAME")
     ap.add_argument("--holdout", action="store_true")
     ap.add_argument("--plain", action="store_true")
+    ap.add_argument("--books", action="store_true")
     args = ap.parse_args()
     name = ("routing_holdout.json" if args.holdout else
-            "questions_plain.json" if args.plain else "questions.json")
+            "questions_plain.json" if args.plain else
+            "questions_books.json" if args.books else "questions.json")
     data = json.loads((ROOT / "eval" / name).read_text(encoding="utf-8"))
 
     rows, routes = [], []
