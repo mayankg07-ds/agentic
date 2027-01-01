@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import threading
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -511,18 +512,20 @@ def build_chunks(
 
 # --------------------------------------------------------------------------- embeddings
 _embedder: Optional[Embedder] = None
+_embedder_lock = threading.Lock()      # questions arriving together must not each load it
 
 
 def get_embedder() -> Embedder:
     """Lazy local sentence-transformers embedder (downloads the model on first use)."""
     global _embedder
-    if _embedder is None:
-        from sentence_transformers import SentenceTransformer
+    with _embedder_lock:
+        if _embedder is None:
+            from sentence_transformers import SentenceTransformer
 
-        model = SentenceTransformer(get_settings().embedding_model)
-        _embedder = lambda texts: model.encode(  # noqa: E731
-            texts, normalize_embeddings=True, batch_size=32, show_progress_bar=False
-        ).tolist()
+            model = SentenceTransformer(get_settings().embedding_model)
+            _embedder = lambda texts: model.encode(  # noqa: E731
+                texts, normalize_embeddings=True, batch_size=32, show_progress_bar=False
+            ).tolist()
     return _embedder
 
 

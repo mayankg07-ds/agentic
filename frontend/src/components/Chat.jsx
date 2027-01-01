@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
-import { getPersonas, sendChat } from '../services/api'
+import { getPersonas, streamChat } from '../services/api'
 import { getSessionId } from '../lib/session'
 import Message from './Message'
 import PersonaPicker from './PersonaPicker'
+import { LiveTrace } from './Trace'
 
 const EXAMPLES = {
   auto: [
+    'How does ITC look today by Buffett\'s standards?',
     'What is second-level thinking?',
     'How does risk parity work?',
-    'How does insurance float benefit Berkshire?',
   ],
   buffett: [
     'How does insurance float benefit Berkshire?',
@@ -36,6 +37,7 @@ export default function Chat() {
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
+  const [steps, setSteps] = useState([])
   const [personas, setPersonas] = useState([])
   const [persona, setPersona] = useState('auto')
   const endRef = useRef(null)
@@ -43,7 +45,7 @@ export default function Chat() {
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages, busy])
+  }, [messages, steps, busy])
 
   // If this fails the picker just shows Auto; the header already reports an offline backend.
   useEffect(() => {
@@ -54,10 +56,11 @@ export default function Chat() {
     const q = text.trim()
     if (!q || busy) return
     setInput('')
+    setSteps([])
     setBusy(true)
     setMessages((m) => [...m, { role: 'user', text: q }])
     try {
-      const data = await sendChat(q, persona, sessionId.current)
+      const data = await streamChat(q, persona, sessionId.current, (s) => setSteps((all) => [...all, s]))
       setMessages((m) => [...m, { role: 'assistant', data }])
     } catch (e) {
       setMessages((m) => [...m, { role: 'assistant', error: e.message }])
@@ -90,7 +93,7 @@ export default function Chat() {
         {messages.map((m, i) => (
           <Message key={i} m={m} />
         ))}
-        {busy && <p className="animate-pulse text-sm text-slate-500">Searching sources and writing…</p>}
+        {busy && <LiveTrace steps={steps} />}
         <div ref={endRef} />
       </div>
 

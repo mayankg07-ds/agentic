@@ -84,14 +84,19 @@ Don't build everything at once. Tag each feature and protect the core.
 ## Checkpoint 5 — Live market grounding + research agent
 **Exit criterion:** "Would Buffett buy this at today's P/E?" pulls real numbers and reasons over them, and the UI shows the steps taken.
 
-- [ ] yfinance: price, P/E, market cap, fundamentals (US + Indian `.NS` / `.BO` tickers; no NSEpy)
-- [ ] FRED API for macro indicators (rates, inflation) — needs free API key
-- [ ] Caching for market data (avoid rate limits / repeat calls)
-- [ ] LangGraph agent: route → plan → search and/or market data → grade evidence → retry (max 2)
-      → answer → verify citations → one revision
-- [ ] Honest refusal when evidence stays weak
-- [ ] Stream the agent trace and answer to the UI
-- [ ] Compare against the plain pipeline on the eval set; drop the retry loop if it doesn't help
+- [x] yfinance: price, P/E, market cap, fundamentals (US + Indian `.NS` / `.BO` tickers; no NSEpy)
+- [x] FRED API for macro indicators (rates, inflation, unemployment)
+- [ ] Add `FRED_API_KEY` to `backend/.env` and test it live (until then: 10-year Treasury yield only)
+- [x] Caching for market data (avoid rate limits / repeat calls)
+- [x] LangGraph agent: route → plan → search + market data → answer → check → one revision
+- [x] Check every figure in an answer against its sources
+- [x] Honest refusal when the sources don't cover the question
+- [x] Stream the agent's steps to the UI (the answer arrives whole, after it has been checked)
+- [x] Retry loop built, tested and **dropped**: the first search already found the expected document
+      on 30/30 answerable questions, and retrying added 10–29 s (on battery). It did raise match
+      scores on 4 of the 6 that retried; recheck with passage-level tests in Checkpoint 6
+- [ ] Compare answer quality against the plain pipeline (with RAGAS, Checkpoint 6)
+- [ ] Local search is ~10× slower on battery; demo plugged in, or try a smaller reranker
 
 ## Checkpoint 6 — Evaluation & hallucination guard
 **Exit criterion:** every answer shows a faithfulness score; you have a benchmark table.

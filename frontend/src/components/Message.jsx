@@ -1,11 +1,13 @@
 import { useRef, useState } from 'react'
 import AnswerText from './AnswerText'
 import Sources from './Sources'
+import { FinishedTrace } from './Trace'
 
 const EVIDENCE = {
   strong: ['Strong evidence', 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30'],
   partial: ['Partial evidence', 'text-amber-300 bg-amber-500/10 border-amber-500/30'],
   weak: ['Weak evidence', 'text-rose-300 bg-rose-500/10 border-rose-500/30'],
+  refused: ['Not covered by the sources', 'text-slate-300 bg-slate-500/10 border-slate-500/30'],
   none: ['No sources found', 'text-rose-300 bg-rose-500/10 border-rose-500/30'],
 }
 
@@ -37,7 +39,7 @@ export default function Message({ m }) {
   }
 
   const d = m.data
-  const [label, cls] = EVIDENCE[d.evidence] || EVIDENCE.partial
+  const [label, cls] = EVIDENCE[d.refused ? 'refused' : d.evidence] || EVIDENCE.partial
   const jump = (n) => {
     setOpenIdx(n)
     requestAnimationFrame(() =>
@@ -61,6 +63,7 @@ export default function Message({ m }) {
         </ul>
       )}
       <Sources citations={d.citations} openIdx={openIdx} setOpenIdx={setOpenIdx} refs={refs} />
+      <FinishedTrace steps={d.trace} />
     </div>
   )
 }

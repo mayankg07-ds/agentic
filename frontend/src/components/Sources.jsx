@@ -1,6 +1,6 @@
 import { forwardRef } from 'react'
 
-const KIND = { textbook: 'Textbook', upload: 'Your upload' }
+const KIND = { textbook: 'Textbook', upload: 'Your upload', market: 'Live data' }
 
 const SourceCard = forwardRef(function SourceCard({ n, c, open, onToggle }, ref) {
   const isTable = c.passage.includes('|') && c.passage.includes('---')
@@ -22,7 +22,7 @@ const SourceCard = forwardRef(function SourceCard({ n, c, open, onToggle }, ref)
         </span>
         <span className="min-w-0 flex-1 truncate text-sm text-slate-200">
           {c.book}
-          <span className="text-slate-500"> · PDF p.{c.page}</span>
+          {c.page && <span className="text-slate-500"> · PDF p.{c.page}</span>}
         </span>
         {KIND[c.kind] && (
           <span className="shrink-0 rounded border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.5 text-xs text-sky-300">
@@ -34,7 +34,8 @@ const SourceCard = forwardRef(function SourceCard({ n, c, open, onToggle }, ref)
       {open && (
         <div className="border-t border-slate-800 px-3 py-3">
           <p className="mb-2 text-xs text-slate-500">
-            {c.author} · relevance {Math.round(c.score * 100)}%
+            {c.author}
+            {c.kind !== 'market' && ` · relevance ${Math.round(c.score * 100)}%`}
           </p>
           <pre
             className={`max-h-72 overflow-auto whitespace-pre-wrap break-words text-sm text-slate-300 ${

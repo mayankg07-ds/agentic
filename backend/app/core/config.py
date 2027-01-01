@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     nvidia_base_url: str = "https://integrate.api.nvidia.com/v1"
     llm_model: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"
 
+    # --- Market data ---
+    fred_api_key: str = ""     # free; without it only the 10-year Treasury yield is available
+
     # --- MongoDB ---
     mongodb_uri: str = "mongodb://localhost:27017"
     mongodb_db: str = "oracle_finance"

@@ -15,6 +15,7 @@ from __future__ import annotations
 import logging
 import math
 import re
+import threading
 from collections import Counter
 from typing import Callable, Optional
 
@@ -168,6 +169,7 @@ def _candidates(col, query: str, vec: list[float], n: int, where: Optional[dict]
 
 # --------------------------------------------------------------------------- reranker
 _reranker: Optional[Reranker] = None
+_reranker_lock = threading.Lock()      # questions arriving together must not each load it
 
 
 def _to_probs(xs: list[float]) -> list[float]:
@@ -181,13 +183,14 @@ def _to_probs(xs: list[float]) -> list[float]:
 def get_reranker() -> Reranker:
     """Lazy cross-encoder (downloads the model on first use)."""
     global _reranker
-    if _reranker is None:
-        from sentence_transformers import CrossEncoder
+    with _reranker_lock:
+        if _reranker is None:
+            from sentence_transformers import CrossEncoder
 
-        model = CrossEncoder(get_settings().rerank_model)
-        _reranker = lambda q, docs: [  # noqa: E731
-            float(s) for s in model.predict([(q, d) for d in docs], show_progress_bar=False)
-        ]
+            model = CrossEncoder(get_settings().rerank_model)
+            _reranker = lambda q, docs: [  # noqa: E731
+                float(s) for s in model.predict([(q, d) for d in docs], show_progress_bar=False)
+            ]
     return _reranker
 
 

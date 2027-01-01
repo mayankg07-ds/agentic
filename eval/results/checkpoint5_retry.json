@@ -1,0 +1,242 @@
+[
+ {
+  "id": "b1",
+  "refuse": false,
+  "retries": 0,
+  "best_before": 0.9985,
+  "best_after": 0.9985,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 0.0
+ },
+ {
+  "id": "b2",
+  "refuse": false,
+  "retries": 0,
+  "best_before": 0.994,
+  "best_after": 0.994,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 0.0
+ },
+ {
+  "id": "b3",
+  "refuse": false,
+  "retries": 0,
+  "best_before": 0.9986,
+  "best_after": 0.9986,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 0.0
+ },
+ {
+  "id": "b4",
+  "refuse": false,
+  "retries": 0,
+  "best_before": 0.9999,
+  "best_after": 0.9999,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 0.0
+ },
+ {
+  "id": "b5",
+  "refuse": false,
+  "retries": 0,
+  "best_before": 0.9908,
+  "best_after": 0.9908,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 0.0
+ },
+ {
+  "id": "b6",
+  "refuse": false,
+  "retries": 0,
+  "best_before": 0.9936,
+  "best_after": 0.9936,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 0.0
+ },
+ {
+  "id": "b7",
+  "refuse": false,
+  "retries": 0,
+  "best_before": 0.9978,
+  "best_after": 0.9978,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 0.0
+ },
+ {
+  "id": "b8",
+  "refuse": false,
+  "retries": 0,
+  "best_before": 0.9997,
+  "best_after": 0.9997,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 0.0
+ },
+ {
+  "id": "b9",
+  "refuse": false,
+  "retries": 0,
+  "best_before": 0.9068,
+  "best_after": 0.9068,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 0.0
+ },
+ {
+  "id": "m1",
+  "refuse": false,
+  "retries": 0,
+  "best_before": 0.9999,
+  "best_after": 0.9999,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 0.0
+ },
+ {
+  "id": "m2",
+  "refuse": false,
+  "retries": 0,
+  "best_before": 0.9941,
+  "best_after": 0.9941,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 0.0
+ },
+ {
+  "id": "m3",
+  "refuse": false,
+  "retries": 1,
+  "best_before": 0.1171,
+  "best_after": 0.5888,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 10.0
+ },
+ {
+  "id": "m4",
+  "refuse": false,
+  "retries": 0,
+  "best_before": 0.9966,
+  "best_after": 0.9966,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 0.0
+ },
+ {
+  "id": "m5",
+  "refuse": false,
+  "retries": 0,
+  "best_before": 0.9838,
+  "best_after": 0.9838,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 0.0
+ },
+ {
+  "id": "a1",
+  "refuse": false,
+  "retries": 0,
+  "best_before": 0.9976,
+  "best_after": 0.9976,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 0.0
+ },
+ {
+  "id": "a2",
+  "refuse": false,
+  "retries": 0,
+  "best_before": 0.693,
+  "best_after": 0.693,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 0.0
+ },
+ {
+  "id": "a3",
+  "refuse": false,
+  "retries": 0,
+  "best_before": 0.9662,
+  "best_after": 0.9662,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 0.0
+ },
+ {
+  "id": "d1",
+  "refuse": false,
+  "retries": 0,
+  "best_before": 0.9919,
+  "best_after": 0.9919,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 0.0
+ },
+ {
+  "id": "d2",
+  "refuse": false,
+  "retries": 0,
+  "best_before": 0.9983,
+  "best_after": 0.9983,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 0.0
+ },
+ {
+  "id": "t1",
+  "refuse": false,
+  "retries": 2,
+  "best_before": 0.0229,
+  "best_after": 0.0677,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 17.3
+ },
+ {
+  "id": "t2",
+  "refuse": false,
+  "retries": 2,
+  "best_before": 0.3034,
+  "best_after": 0.3034,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 20.4
+ },
+ {
+  "id": "t3",
+  "refuse": false,
+  "retries": 2,
+  "best_before": 0.4816,
+  "best_after": 0.4816,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 28.6
+ },
+ {
+  "id": "r1",
+  "refuse": true,
+  "retries": 0,
+  "best_before": 0.6044,
+  "best_after": 0.6044,
+  "found_before": false,
+  "found_after": false,
+  "retry_seconds": 0.0
+ },
+ {
+  "id": "r2",
+  "refuse": true,
+  "retries": 0,
+  "best_before": 0.9999,
+  "best_after": 0.9999,
+  "found_before": false,
+  "found_after": false,
+  "retry_seconds": 0.0
+ }
+]

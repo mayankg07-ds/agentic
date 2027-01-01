@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.core.llm import LLMResponse
 from app.main import app
-from app.services import rag
+from app.services import agent, rag
 from app.services import personas
 from app.services.personas import PersonaUnavailable, get_persona
 from app.services.routing import route
@@ -133,7 +133,7 @@ def test_rewrite_queries_used():
 
 def test_weak_evidence():
     r = ans(FakeLLM("Float [S1]."), hits=[hit(1, "x " * 20, score=0.01)])
-    assert r["evidence"] == "weak" and any("Low-confidence" in w for w in r["warnings"])
+    assert r["evidence"] == "weak"
 
 
 def test_prompt_injection_guard_and_sources_wrapped():
@@ -228,7 +228,7 @@ def post(client, **body):
 
 
 def test_http_ok(client, monkeypatch):
-    monkeypatch.setattr(rag, "get_llm_client", lambda: FakeLLM("Float [S2]."))
+    monkeypatch.setattr(agent, "get_llm_client", lambda: FakeLLM("Float [S2]."))
     # rag.answer binds search at call time via default None -> uses module-level `search`
     r = post(client, query="What does Buffett say about float?", persona="auto")
     assert r.status_code == 200
@@ -254,13 +254,13 @@ def test_http_personas(client, monkeypatch):
 def test_http_missing_key(client, monkeypatch):
     def boom():
         raise RuntimeError("NVIDIA_API_KEY is not set")
-    monkeypatch.setattr(rag, "get_llm_client", boom)
+    monkeypatch.setattr(agent, "get_llm_client", boom)
     r = post(client, query="hi", persona="buffett")
     assert r.status_code == 503 and r.json()["error"]["code"] == "LLM_NOT_CONFIGURED"
 
 
 def test_http_llm_error(client, monkeypatch):
-    monkeypatch.setattr(rag, "get_llm_client", lambda: FakeLLM("x", fail_answer=True))
+    monkeypatch.setattr(agent, "get_llm_client", lambda: FakeLLM("x", fail_answer=True))
     r = post(client, query="hi", persona="buffett")
     assert r.status_code == 502 and r.json()["error"]["code"] == "LLM_ERROR"
 

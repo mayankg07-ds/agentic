@@ -29,20 +29,32 @@ On failure: `{ "success": false, "data": null, "error": {"code": "...", "message
   "persona_name": "Warren Buffett",
   "routed_by": "user" | "name" | "topic" | "default",   // how the persona was picked
   "citations": [
-    { "chunk_id": "brk1989-014", "book": "Berkshire Letter 1989", "author": "Warren Buffett", "page": 4, "passage": "...", "score": 0.97, "kind": "investor" | "textbook" | "upload" }
+    { "chunk_id": "brk1989-014", "book": "Berkshire Letter 1989", "author": "Warren Buffett", "page": 4, "passage": "...", "score": 0.97, "kind": "investor" | "textbook" | "upload" | "market" }   // market: page is null
   ],
   "contexts": ["raw retrieved chunks..."],
+  "refused": false,            // true when the sources don't cover the question
+  "warnings": ["Figures not found in the sources: 47.3"],
+  "trace": [{ "step": "route", "text": "..." }],
   "faithfulness": 0.92        // null until Checkpoint 6
 }
 ```
+
+`POST /api/v1/chat/stream` — same request; replies with one JSON object per line (NDJSON):
+```json
+{ "type": "step", "step": "search", "text": "Searched Warren Buffett's texts (best match 97%)" }
+{ "type": "result", "data": { /* same as /chat */ } }
+{ "type": "error", "error": { "code": "...", "message": "..." } }   // instead of a result
+```
+Steps: `route`, `plan`, `search`, `market`, `write`, `check`, `revise`.
 
 ### Personas (Checkpoint 4)
 - `GET /api/v1/personas` → `[{id, name, philosophy, source_books[], available}]`
   (`available` is false until that investor's texts are indexed; asking for them returns 400 `PERSONA_UNAVAILABLE`)
 
 ### Market (Checkpoint 5)
-- `GET /api/v1/market/quote/{symbol}` → `{symbol, price, pe, market_cap, currency}`
-- `GET /api/v1/market/macro` → `{indicators: {...}}`
+- `GET /api/v1/market/quote/{symbol}` → `{symbol, name, price, pe, market_cap, currency, as_of, source, ...fundamentals}`
+  Missing figures are `null`. 404 `SYMBOL_NOT_FOUND`, 502 `MARKET_UNAVAILABLE`
+- `GET /api/v1/market/macro` → `{source, indicators: {id: {label, value, date}}}` (only the 10-year yield without `FRED_API_KEY`)
 
 ### Debate (Checkpoint 7)
 `POST /api/v1/debate`

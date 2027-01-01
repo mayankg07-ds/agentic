@@ -2,6 +2,7 @@
 
     python eval/run_eval.py                 # print the scores
     python eval/run_eval.py --save after    # also write eval/results/after.json
+    python eval/run_eval.py --plain         # everyday wording that avoids the books' terms
     python eval/run_eval.py --holdout       # routing on questions never used for tuning
 
 Routing:   did "auto" pick the expected investor?
@@ -35,8 +36,10 @@ async def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--save", metavar="NAME")
     ap.add_argument("--holdout", action="store_true")
+    ap.add_argument("--plain", action="store_true")
     args = ap.parse_args()
-    name = "routing_holdout.json" if args.holdout else "questions.json"
+    name = ("routing_holdout.json" if args.holdout else
+            "questions_plain.json" if args.plain else "questions.json")
     data = json.loads((ROOT / "eval" / name).read_text(encoding="utf-8"))
 
     rows, routes = [], []
@@ -51,7 +54,7 @@ async def main() -> None:
         docs = [f for f in found if f[0] in item["docs"]]
         page = any(p in item["pages"] for _, p in docs) if "pages" in item else None
         rows.append({"id": item["id"], "routed": got, "doc_hit": bool(docs), "page_hit": page})
-    routes += [(i["q"], i["persona"], pick(i["q"])) for i in data["routing_only"]]
+    routes += [(i["q"], i["persona"], pick(i["q"])) for i in data.get("routing_only", [])]
 
     paged = [r for r in rows if r["page_hit"] is not None]
     scores = {

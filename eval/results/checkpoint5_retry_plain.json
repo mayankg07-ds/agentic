@@ -1,0 +1,82 @@
+[
+ {
+  "id": "p1",
+  "refuse": false,
+  "retries": 0,
+  "best_before": 0.9986,
+  "best_after": 0.9986,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 0.0
+ },
+ {
+  "id": "p2",
+  "refuse": false,
+  "retries": 0,
+  "best_before": 0.7137,
+  "best_after": 0.7137,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 0.0
+ },
+ {
+  "id": "p3",
+  "refuse": false,
+  "retries": 0,
+  "best_before": 0.8256,
+  "best_after": 0.8256,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 0.0
+ },
+ {
+  "id": "p4",
+  "refuse": false,
+  "retries": 0,
+  "best_before": 0.9996,
+  "best_after": 0.9996,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 0.0
+ },
+ {
+  "id": "p5",
+  "refuse": false,
+  "retries": 0,
+  "best_before": 0.9254,
+  "best_after": 0.9254,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 0.0
+ },
+ {
+  "id": "p6",
+  "refuse": false,
+  "retries": 0,
+  "best_before": 0.823,
+  "best_after": 0.823,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 0.0
+ },
+ {
+  "id": "p7",
+  "refuse": false,
+  "retries": 2,
+  "best_before": 0.152,
+  "best_after": 0.9823,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 20.7
+ },
+ {
+  "id": "p8",
+  "refuse": false,
+  "retries": 1,
+  "best_before": 0.0358,
+  "best_after": 0.9511,
+  "found_before": true,
+  "found_after": true,
+  "retry_seconds": 11.1
+ }
+]

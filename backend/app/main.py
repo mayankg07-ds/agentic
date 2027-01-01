@@ -11,7 +11,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
-from app.routers import chat, health, personas
+from app.routers import chat, health, market, personas
 
 settings = get_settings()
 
@@ -53,7 +53,7 @@ app.add_middleware(
 app.include_router(health.router)
 app.include_router(chat.router, prefix="/api/v1")        # Checkpoint 3
 app.include_router(personas.router, prefix="/api/v1")    # Checkpoint 4
-# app.include_router(market.router, prefix="/api/v1")    # Checkpoint 5
+app.include_router(market.router, prefix="/api/v1")      # Checkpoint 5
 # app.include_router(ingest.router, prefix="/api/v1")    # Checkpoint 7
 
 

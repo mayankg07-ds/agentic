@@ -1,0 +1,13 @@
+{
+  "_about": "Everyday wording that avoids the authors' own terms, to stress search. Expected sources chosen by keyword-searching the PDFs, before running anything.",
+  "questions": [
+    {"id": "p1", "q": "Why do bosses copy what every other company is doing?", "persona": "buffett", "docs": ["berkshire_1989"]},
+    {"id": "p2", "q": "How much cash could the owner of a shop really take home each year?", "persona": "buffett", "docs": ["berkshire_1986"]},
+    {"id": "p3", "q": "Is shiny yellow metal a good thing to keep my savings in?", "persona": "buffett", "docs": ["berkshire_2011"]},
+    {"id": "p4", "q": "Why did buying lousy companies just because they were cheap go wrong?", "persona": "buffett", "docs": ["berkshire_1989", "berkshire_2014"]},
+    {"id": "p5", "q": "Why isn't having the obvious opinion enough to do better than everyone else?", "persona": "marks", "docs": ["marks_2015_its-not-easy"]},
+    {"id": "p6", "q": "Does borrowing no longer being nearly free change what works?", "persona": "marks", "docs": ["marks_2022_sea-change"]},
+    {"id": "p7", "q": "How do I stop one kind of holding from sinking everything I own?", "persona": "dalio", "docs": ["bridgewater_2012_the-all-weather-story"]},
+    {"id": "p8", "q": "Did insuring against rising borrowing costs pay off?", "persona": "ackman", "docs": ["pershing_2021"]}
+  ]
+}

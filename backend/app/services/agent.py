@@ -1,0 +1,243 @@
+"""The research agent (LangGraph).
+
+  route -> plan -> gather -> write -> check --(problems, once)--> revise -> check -> end
+
+  plan     one LLM call: search wording, plus which live figures are needed
+  gather   search the investor's texts and fetch market data, in parallel
+  check    invalid citations, unverified quotes, figures that no source contains
+
+There was also a "search again if the match is weak" loop. It was removed after testing:
+on 30 answerable questions the first search already found the expected document every
+time, and retrying added 10-29 s (on battery). It did raise the best match score on 4 of
+the 6 that retried, so it may be worth another look if passage-level tests show a gap
+(eval/results/checkpoint5_retry*.json).
+
+Each node adds a line to `trace`, which the UI shows while the agent works.
+Retrieval, prompts and checks live in rag.py and are shared with the plain pipeline.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import operator
+import re
+from typing import Annotated, Any, AsyncIterator, Optional, TypedDict
+
+from langgraph.graph import END, START, StateGraph
+
+from app.core.llm import ChatMessage, get_llm_client
+from app.services import market, rag
+from app.services.personas import Persona
+from app.services.routing import route
+
+log = logging.getLogger(__name__)
+
+MAX_COMPANIES = 3
+MARKET_TIMEOUT = 15
+
+
+class State(TypedDict, total=False):
+    query: str
+    requested: str
+    owner: Optional[str]
+    persona: Persona
+    routed_by: str
+    queries: list[str]
+    companies: list[str]
+    macro: bool
+    own: dict[str, dict]          # the investor's passages by chunk_id
+    reference: list[dict]
+    live: list[dict]              # market data, as citable sources
+    notes: list[str]              # e.g. "no data for X", passed to the writer
+    raw: str
+    revised: bool
+    result: dict
+    trace: Annotated[list[dict], operator.add]
+
+
+def _step(step: str, text: str) -> list[dict]:
+    return [{"step": step, "text": text}]
+
+
+def _llm():
+    try:
+        return get_llm_client()
+    except RuntimeError as e:
+        raise rag.LLMUnavailable(str(e)) from e
+
+
+# --------------------------------------------------------------------------- nodes
+async def route_node(s: State) -> dict:
+    r = await asyncio.to_thread(route, s["query"], s.get("requested", "auto"))
+    why = {"user": "you picked them", "name": "named in the question",
+           "topic": "best match for the question"}.get(r.routed_by, "default")
+    return {"persona": r.persona, "routed_by": r.routed_by,
+            "trace": _step("route", f"Answering as {r.persona.name} ({why})")}
+
+
+PLAN_PROMPT = """You plan research for a question about investing. Passages will be searched in the writings of {name}.
+
+Return only JSON:
+{{"searches": ["...", "..."], "companies": ["..."], "macro": false}}
+
+searches: 2 short queries worded the way {name} might have written about the underlying idea. If the question is about a specific company today, search for the general principle (e.g. "price paid for a wonderful business"), not the company, because the texts are older.
+companies: names or tickers of listed companies whose CURRENT price, valuation or financials are needed to answer. Use [] for questions about ideas, history or the author's past investments.
+macro: true only if CURRENT interest rates, inflation or unemployment are needed to answer.
+
+Question: {q}"""
+
+
+def parse_plan(text: str) -> dict:
+    """Tolerant of code fences and stray words; anything unusable becomes empty."""
+    m = re.search(r"\{.*\}", rag.strip_think(text), re.DOTALL)
+    try:
+        d = json.loads(m.group(0)) if m else {}
+    except json.JSONDecodeError:
+        d = {}
+    d = d if isinstance(d, dict) else {}
+
+    def strings(key: str, limit: int) -> list[str]:
+        xs = d.get(key)
+        xs = xs if isinstance(xs, list) else []
+        return list(dict.fromkeys(x.strip() for x in xs if isinstance(x, str) and x.strip()))[:limit]
+
+    return {"searches": strings("searches", rag.REWRITE_VARIANTS),
+            "companies": strings("companies", MAX_COMPANIES), "macro": d.get("macro") is True}
+
+
+async def plan_node(s: State) -> dict:
+    llm = _llm()
+    try:
+        r = await llm.chat(
+            [ChatMessage("user", PLAN_PROMPT.format(name=s["persona"].name, q=s["query"]))],
+            max_tokens=300, temperature=0.1, thinking=False)
+        plan = parse_plan(r.text)
+    except Exception as e:        # planning is an optimisation: fall back to a plain search
+        log.warning("planning failed (%s); searching the question as asked", e)
+        plan = {"searches": [], "companies": [], "macro": False}
+    parts = ["search the texts"]
+    if plan["companies"]:
+        parts.append("get live figures for " + ", ".join(plan["companies"]))
+    if plan["macro"]:
+        parts.append("get current economic data")
+    return {"queries": [s["query"], *plan["searches"]], "companies": plan["companies"],
+            "macro": plan["macro"], "trace": _step("plan", "Plan: " + ", ".join(parts))}
+
+
+async def _live(what: str, fn) -> tuple[Optional[dict], str]:
+    """(source, trace text). A failure becomes a note for the writer, never an error."""
+    try:
+        src = await asyncio.wait_for(asyncio.to_thread(fn), MARKET_TIMEOUT)
+        return src, f"Got {src['book'].removeprefix('Live data: ')}"
+    except market.SymbolNotFound:
+        return None, f"No listed company found for {what}"
+    except Exception as e:
+        log.warning("market data for %s failed: %s", what, type(e).__name__)
+        return None, f"Live data for {what} is unavailable right now"
+
+
+async def gather_node(s: State) -> dict:
+    jobs: list[Any] = [
+        rag.search_own(s["queries"], s["persona"], s.get("owner"), rag.search),
+        rag.search_reference(s["query"], rag.search),
+    ]
+    for name in s["companies"]:
+        jobs.append(_live(name, lambda n=name: market.quote_source(market.get_quote(market.resolve_symbol(n)))))
+    if s["macro"]:
+        jobs.append(_live("the economy", lambda: market.macro_source(market.get_macro())))
+    own, reference, *live = await asyncio.gather(*jobs)
+
+    best = max((h["score"] for h in own.values()), default=0.0)
+    trace = _step("search", f"Searched {s['persona'].name}'s texts (best match {best:.0%})")
+    for _, text in live:
+        trace += _step("market", text)
+    return {
+        "own": own, "reference": reference, "trace": trace,
+        "live": list({src["chunk_id"]: src for src, _ in live if src}.values()),
+        "notes": [text for src, text in live if not src],
+    }
+
+
+def _sources(s: State) -> list[dict]:
+    return s["live"] + rag.combine(s["own"], s["reference"])
+
+
+async def write_node(s: State) -> dict:
+    hits = _sources(s)
+    if not hits:
+        return {"raw": f"{rag.REFUSAL_TAG} {rag.NO_SOURCES_ANSWER}", "trace": _step("write", "No sources found")}
+    raw = await rag.generate(s["query"], s["persona"], hits, _llm(), notes=s["notes"])
+    return {"raw": raw, "trace": _step("write", "Wrote an answer from the sources")}
+
+
+async def check_node(s: State) -> dict:
+    result = rag.finish(s["raw"], _sources(s), s["query"])
+    n = len(result["warnings"])
+    text = ("Sources don't cover this" if result["refused"]
+            else f"Checked citations, quotes and figures: {n} issue{'s' * (n != 1)}" if n
+            else "Checked citations, quotes and figures: all found in the sources")
+    return {"result": result, "trace": _step("check", text)}
+
+
+def after_check(s: State) -> str:
+    return "revise" if s["result"]["warnings"] and not s.get("revised") else END
+
+
+async def revise_node(s: State) -> dict:
+    try:
+        raw = await rag.generate(s["query"], s["persona"], _sources(s), _llm(), notes=s["notes"],
+                                 draft=s["raw"], problems=s["result"]["warnings"])
+    except rag.LLMFailed as e:    # keep the draft; its warnings stay visible
+        log.warning("revision failed: %s", e)
+        raw = s["raw"]
+    return {"raw": raw, "revised": True, "trace": _step("revise", "Fixed the issues found")}
+
+
+# --------------------------------------------------------------------------- graph
+def _build():
+    g = StateGraph(State)
+    for name, fn in [("route", route_node), ("plan", plan_node), ("gather", gather_node),
+                     ("write", write_node), ("check", check_node),
+                     ("revise", revise_node)]:
+        g.add_node(name, fn)
+    g.add_edge(START, "route")
+    g.add_edge("route", "plan")
+    g.add_edge("plan", "gather")
+    g.add_edge("gather", "write")
+    g.add_edge("write", "check")
+    g.add_conditional_edges("check", after_check, ["revise", END])
+    g.add_edge("revise", "check")
+    return g.compile()
+
+
+_graph = _build()
+
+
+async def stream(query: str, persona: str = "auto", owner: Optional[str] = None) -> AsyncIterator[dict]:
+    """Yields {"type": "step", step, text} as work happens, then {"type": "result", data}.
+    Raises PersonaUnavailable, LLMUnavailable or LLMFailed."""
+    s: dict = {"trace": []}
+    async for update in _graph.astream(
+        {"query": query, "requested": persona, "owner": owner}, stream_mode="updates"
+    ):
+        for change in update.values():
+            steps = change.pop("trace", [])
+            s["trace"] += steps
+            s.update(change)
+            for step in steps:
+                yield {"type": "step", **step}
+    hits, p = _sources(s), s["persona"]
+    yield {"type": "result", "data": {
+        **s["result"], "persona": p.id, "persona_name": p.name, "routed_by": s["routed_by"],
+        "contexts": [h["passage"] for h in hits], "faithfulness": None,
+        "evidence": rag.evidence_for(hits), "queries": s["queries"], "trace": s["trace"],
+    }}
+
+
+async def run(query: str, persona: str = "auto", owner: Optional[str] = None) -> dict:
+    async for event in stream(query, persona, owner):
+        if event["type"] == "result":
+            return event["data"]
+    raise RuntimeError("the agent finished without a result")
