@@ -323,7 +323,9 @@ def finish(text: str, hits: list[dict], query: str = "") -> dict:
         body = text.split(REFUSAL_TAG, 1)[1].strip("*_ \n")
         return {"answer": _untag(body) or NO_SOURCES_ANSWER,
                 "citations": [], "warnings": [], "refused": True}
-    final, citations, warnings = process_citations(text.replace(REFUSAL_TAG, ""), hits)
+    # A tag in mid-answer goes, along with the few words leading up to it ("Therefore, ").
+    text = re.sub(r"[^.!?\]\n]{0,40}" + REFUSAL_TAG + r"\s*", " ", text)
+    final, citations, warnings = process_citations(re.sub(r" {2,}", " ", text), hits)
     warnings += check_quotes(final, hits) + check_numbers(final, hits, query)
     return {"answer": final, "citations": citations, "warnings": warnings, "refused": False}
 

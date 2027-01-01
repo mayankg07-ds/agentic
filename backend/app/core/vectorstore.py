@@ -10,19 +10,23 @@ Chunk metadata contract (see API_CONTRACT.md):
 
 from __future__ import annotations
 
+import threading
+
 import chromadb
 from chromadb.api.models.Collection import Collection
 
 from app.core.config import get_settings
 
 _client: chromadb.ClientAPI | None = None
+_client_lock = threading.Lock()      # Chroma fails if two threads open the same folder at once
 
 
 def get_chroma_client() -> chromadb.ClientAPI:
     global _client
-    if _client is None:
-        settings = get_settings()
-        _client = chromadb.PersistentClient(path=settings.chroma_persist_dir)
+    with _client_lock:
+        if _client is None:
+            settings = get_settings()
+            _client = chromadb.PersistentClient(path=settings.chroma_persist_dir)
     return _client
 
 

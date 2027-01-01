@@ -164,6 +164,11 @@ def test_refusal_shows_no_source_tags():
                            "some sources and the S&P 500 differ.")
 
 
+def test_refusal_tag_in_mid_answer_leaves_clean_text():
+    r = rag.finish(f"He calls it futile [S1]. Therefore, {rag.REFUSAL_TAG} The sources hold no forecast.", [hit(1)])
+    assert r["answer"] == "He calls it futile [1]. The sources hold no forecast." and not r["refused"]
+
+
 def test_refusal_is_recognised(go):
     r, steps = go(Script(answers=[f"{rag.REFUSAL_TAG} Nothing here about TikTok [S1]."]))
     assert r["refused"] and r["answer"].startswith("Nothing here") and "[" not in r["answer"]
@@ -264,3 +269,21 @@ def test_stream_reports_errors_in_band(go):
     with pytest.raises(rag.LLMFailed):
         go(Script(answers=[RuntimeError("down")]))
     assert lines({"query": "x", "persona": "buffett"})[-1]["error"]["code"] == "LLM_ERROR"
+
+
+def test_database_is_opened_once_by_simultaneous_requests(monkeypatch):
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    from app.core import vectorstore
+    opened = []
+
+    def slow_open(path):
+        opened.append(path)
+        time.sleep(0.05)
+        return object()
+    monkeypatch.setattr(vectorstore, "_client", None)
+    monkeypatch.setattr(vectorstore.chromadb, "PersistentClient", slow_open)
+    with ThreadPoolExecutor(8) as pool:
+        clients = list(pool.map(lambda _: vectorstore.get_chroma_client(), range(8)))
+    assert len(opened) == 1 and len(set(map(id, clients))) == 1
