@@ -21,13 +21,13 @@ On failure: `{ "success": false, "data": null, "error": {"code": "...", "message
 `POST /api/v1/chat`
 ```json
 // request
-{ "query": "Would Buffett buy ITC at today's P/E?", "persona": "auto" | "<id from /personas>", "session_id": "optional" }
+{ "query": "Would Buffett buy ITC at today's P/E?", "persona": "auto" | "<id from /personas>", "session_id": "optional", "conversation_id": "optional, continues that chat" }
 // response.data
 {
   "answer": "...",
   "persona": "buffett",
   "persona_name": "Warren Buffett",
-  "routed_by": "user" | "name" | "topic" | "default",   // how the persona was picked
+  "routed_by": "user" | "name" | "topic" | "conversation" | "default",   // how the persona was picked
   "citations": [
     { "chunk_id": "brk1989-014", "book": "Berkshire Letter 1989", "author": "Warren Buffett", "page": 4, "passage": "...", "score": 0.97, "kind": "investor" | "textbook" | "upload" | "market" }   // market: page is null
   ],
@@ -36,7 +36,9 @@ On failure: `{ "success": false, "data": null, "error": {"code": "...", "message
   "warnings": ["Figures not found in the sources: 47.3"],
   "trace": [{ "step": "route", "text": "..." }],
   "faithfulness": 0.92,       // share of sentences the sources support (LLM-judged); null if refused or the check failed
-  "unsupported": [{ "text": "It dominates its market.", "reason": "market position is not stated" }]
+  "unsupported": [{ "text": "It dominates its market.", "reason": "market position is not stated" }],
+  "question": null,            // for a follow-up: the complete question it was understood as
+  "conversation_id": "..."     // null if it was not saved (no session_id, or MongoDB is down)
 }
 ```
 
@@ -46,7 +48,15 @@ On failure: `{ "success": false, "data": null, "error": {"code": "...", "message
 { "type": "result", "data": { /* same as /chat */ } }
 { "type": "error", "error": { "code": "...", "message": "..." } }   // instead of a result
 ```
-Steps: `route`, `plan`, `search`, `market`, `write`, `check`, `revise`.
+Steps: `understand` (follow-ups only), `route`, `plan`, `search`, `market`, `write`, `check`, `revise`.
+
+### Past chats (Checkpoint 7)
+Every request needs an `X-Session-Id` header (the browser's anonymous id) and only sees that id's chats.
+- `GET /api/v1/conversations` → `[{id, title, updated_at}]`, newest first, at most 50
+- `GET /api/v1/conversations/{id}` → `{id, title, turns: [{question, data}]}` (`data` as in `/chat`, without `contexts` and `queries`)
+- `DELETE /api/v1/conversations/{id}` → `true`
+
+Errors: 404 `NOT_FOUND` (also for someone else's chat), 503 `HISTORY_UNAVAILABLE`.
 
 ### Personas (Checkpoint 4)
 - `GET /api/v1/personas` → `[{id, name, philosophy, source_books[], available, has_checklist}]`

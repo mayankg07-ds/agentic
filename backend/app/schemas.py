@@ -45,7 +45,8 @@ class DebateRequest(BaseModel):
 class ChatRequest(BaseModel):
     query: str = Field(..., max_length=2000)
     persona: str = "auto"                    # "auto" or an id from GET /personas
-    session_id: Optional[str] = Field(default=None, max_length=128)
+    session_id: Optional[str] = Field(default=None, max_length=128)        # the browser's anonymous id
+    conversation_id: Optional[str] = Field(default=None, max_length=64)    # continue this chat
 
     @field_validator("query")
     @classmethod

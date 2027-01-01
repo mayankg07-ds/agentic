@@ -151,7 +151,10 @@ Don't build everything at once. Tag each feature and protect the core.
 - [x] Graham's checklist: six of his seven defensive tests, all with his own cutoffs
 - [ ] **Compare investors:** one question, three cited answers side by side
 - [ ] **Document Ingestion UI:** user uploads a PDF → auto chunk + embed + queryable in same session
-- [ ] **Chat history** in MongoDB, with follow-up questions
+- [x] **Chat history** in MongoDB: past chats can be reopened, continued or deleted. No accounts; each
+      browser sees only its own. Book passages are not stored, and chat still works if MongoDB is down
+- [x] Follow-up questions ("what about Apple?") are completed from the conversation first, so search and
+      every check run on a full question; the answer shows how the question was understood
 - [ ] **Portfolio check:** on demand, each holding against each persona (no alerts)
 
 ## Checkpoint 8 — STRETCH / research contributions

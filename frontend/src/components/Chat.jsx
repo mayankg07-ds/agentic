@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { getPersonas, streamChat } from '../services/api'
+import { getConversation, getPersonas, streamChat } from '../services/api'
 import { getSessionId } from '../lib/session'
 import Message from './Message'
+import PastChats from './PastChats'
 import PersonaPicker from './PersonaPicker'
 import { LiveTrace } from './Trace'
 
@@ -51,7 +52,8 @@ export default function Chat() {
   const [personas, setPersonas] = useState([])
   const [persona, setPersona] = useState('auto')
   const endRef = useRef(null)
-  const sessionId = useRef(getSessionId())
+  const [sessionId] = useState(getSessionId)
+  const [conversationId, setConversationId] = useState(null)
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -70,7 +72,9 @@ export default function Chat() {
     setBusy(true)
     setMessages((m) => [...m, { role: 'user', text: q }])
     try {
-      const data = await streamChat(q, persona, sessionId.current, (s) => setSteps((all) => [...all, s]))
+      const data = await streamChat(q, persona, { sessionId, conversationId }, (s) => setSteps((all) => [...all, s]))
+      // Null when it could not be saved: keep the id, so later turns still join this chat.
+      if (data.conversation_id) setConversationId(data.conversation_id)
       setMessages((m) => [...m, { role: 'assistant', data }])
     } catch (e) {
       setMessages((m) => [...m, { role: 'assistant', error: e.message }])
@@ -79,9 +83,35 @@ export default function Chat() {
     }
   }
 
+  const startNew = () => {
+    setMessages([])
+    setConversationId(null)
+  }
+
+  const openPast = async (id) => {
+    const chat = await getConversation(sessionId, id)
+    setMessages(
+      chat.turns.flatMap((t) => [
+        { role: 'user', text: t.question },
+        { role: 'assistant', data: t.data },
+      ]),
+    )
+    setConversationId(chat.id)
+  }
+
   return (
     <div className="flex flex-1 flex-col">
       <PersonaPicker personas={personas} value={persona} onChange={setPersona} disabled={busy} />
+      {sessionId && (
+        <PastChats
+          sessionId={sessionId}
+          currentId={conversationId}
+          canStart={messages.length > 0}
+          disabled={busy}
+          onNew={startNew}
+          onOpen={openPast}
+        />
+      )}
       <div className="flex-1 space-y-4 pb-6 pt-4">
         {messages.length === 0 && (
           <div className="pt-2">
@@ -117,7 +147,7 @@ export default function Chat() {
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask about investing…"
+          placeholder={messages.length ? 'Ask a follow-up…' : 'Ask about investing…'}
           maxLength={2000}
           disabled={busy}
           aria-label="Your question"

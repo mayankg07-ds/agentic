@@ -10,6 +10,7 @@ from app.schemas import fail
 from app.services import market, rag
 from app.services.checklist import NoChecklist, NotACompany
 from app.services.debate import SamePersona
+from app.services.history import HistoryUnavailable
 from app.services.personas import PersonaUnavailable
 
 log = logging.getLogger(__name__)
@@ -28,6 +29,8 @@ def error(e: Exception) -> tuple[int, dict]:
         return 404, fail("SYMBOL_NOT_FOUND", str(e))
     if isinstance(e, market.MarketUnavailable):
         return 502, fail("MARKET_UNAVAILABLE", str(e))
+    if isinstance(e, HistoryUnavailable):
+        return 503, fail("HISTORY_UNAVAILABLE", str(e))
     if isinstance(e, rag.LLMUnavailable):
         return 503, fail("LLM_NOT_CONFIGURED", str(e))
     if isinstance(e, rag.LLMFailed):

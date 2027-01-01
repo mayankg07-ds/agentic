@@ -124,6 +124,14 @@ def find_quote(doc_id: str, page: int, quote: str) -> Optional[dict]:
     return None
 
 
+def passages(chunk_ids: list[str]) -> dict[str, str]:
+    """The text of these chunks in the shared corpus; unknown ids are left out."""
+    if not chunk_ids:
+        return {}
+    got = get_collection().get(ids=list(dict.fromkeys(chunk_ids)), include=["documents"])
+    return dict(zip(got["ids"], got["documents"]))
+
+
 def _match(meta: dict, where: Optional[dict]) -> bool:
     return not where or all(meta.get(k) == v for k, v in where.items())
 

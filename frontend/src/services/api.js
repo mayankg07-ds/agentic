@@ -54,14 +54,38 @@ const streamPost = async (path, body, timeout, onEvent) => {
   }
 }
 
-export const streamChat = (query, persona, sessionId, onStep) =>
-  streamPost('/api/v1/chat/stream', { query, persona, session_id: sessionId }, 150000, onStep)
+export const streamChat = (query, persona, { sessionId, conversationId }, onStep) =>
+  streamPost(
+    '/api/v1/chat/stream',
+    { query, persona, session_id: sessionId, conversation_id: conversationId },
+    150000,
+    onStep,
+  )
 
 // Calls onTurn with each side's case or rebuttal as soon as it is ready.
 export const streamDebate = (topic, a, b, { onStep, onTurn }) =>
   streamPost('/api/v1/debate/stream', { topic, persona_a: a, persona_b: b }, 240000, (e) =>
     e.type === 'turn' ? onTurn(e.data) : onStep(e),
   )
+
+// Turns an axios failure into an Error with the backend's own message.
+const readable = (e) => {
+  throw new Error(
+    e.response?.data?.error?.message ||
+      (e.response ? `The server returned an error (${e.response.status}).` : "Can't reach the backend."),
+    { cause: e },
+  )
+}
+
+// --- Past chats (Checkpoint 7) ---
+const conversations = (method, sessionId, id = '') =>
+  api
+    .request({ method, url: `/api/v1/conversations${id && `/${id}`}`, headers: { 'X-Session-Id': sessionId } })
+    .then((r) => r.data.data)
+    .catch(readable)
+export const getConversations = (sessionId) => conversations('get', sessionId)
+export const getConversation = (sessionId, id) => conversations('get', sessionId, id)
+export const deleteConversation = (sessionId, id) => conversations('delete', sessionId, id)
 
 // --- Personas (Checkpoint 4) ---
 export const getPersonas = () => api.get('/api/v1/personas').then((r) => r.data.data)
@@ -71,13 +95,7 @@ export const getChecklist = (company, persona) =>
   api
     .post('/api/v1/checklist', { company, persona })
     .then((r) => r.data.data)
-    .catch((e) => {
-      throw new Error(
-        e.response?.data?.error?.message ||
-          (e.response ? `The server returned an error (${e.response.status}).` : "Can't reach the backend."),
-        { cause: e },
-      )
-    })
+    .catch(readable)
 
 // --- Market (Checkpoint 5) ---
 export const getQuote = (symbol) =>
