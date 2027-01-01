@@ -1,7 +1,8 @@
 # Oracle Finance
 
-A Multi-Investor RAG Agent for grounded financial advice, portfolio guidance, and live market analysis.
-Every answer is retrieved from the writings of legendary investors (Buffett, Lynch, Dalio, Graham, Ackman) and **cited to the exact passage, book, and page**.
+A multi-investor RAG agent: ask about investing or a company today, and get an answer grounded in what great investors
+actually wrote (Buffett, Marks, Lynch, Dalio, Ackman; Graham once his book is added), **cited to the exact passage, book and page**.
+For education, not financial advice.
 
 > Plan & checklists: [PROJECT_PLAN.md](PROJECT_PLAN.md) · API spec: [API_CONTRACT.md](API_CONTRACT.md)
 
@@ -10,7 +11,29 @@ Every answer is retrieved from the writings of legendary investors (Buffett, Lyn
 - **LLM:** NVIDIA NIM — Nemotron (OpenAI-compatible API)
 - **Embeddings:** sentence-transformers (local, free)
 - **Frontend:** React (Vite) + TailwindCSS + Axios
-- **Eval:** RAGAS faithfulness scoring
+- **Agent:** LangGraph (plan → search + live data → write → check → one rewrite)
+- **Eval:** RAGAS, plus a per-answer support score checked against hand-labelled sentences
+
+## Results
+| 52 questions | Model alone | Plain RAG | Research agent |
+|---|---|---|---|
+| Support score, RAGAS with an independent judge | 43% | 93% | 94% |
+| Support score, our own checker (favours the agent) | 42% | 98% | 100% |
+| Answer relevancy, RAGAS | 0.82 | 0.85 | 0.81 |
+| Cites the expected document | 0/41 | 39/41 | 40/41 |
+| Wrongly refused an answerable question | 1/45 | 6/45 | 1/45 |
+| Refused an unanswerable question | 5/7 | 7/7 | 5/7 |
+
+- Retrieval is what makes answers trustworthy. The model alone isn't always wrong, but under half of what
+  it says can be traced to the sources.
+- On the 39 questions both answered, the agent and plain RAG are level (94% vs 93%, within noise). The
+  agent's gain is coverage: it answers the live-data questions that plain RAG has to refuse.
+- In its two non-refusals the agent quoted today's price and said the investor's texts hold no view
+  or forecast. Nothing was made up, but they count as misses.
+- All three systems use the same model. The RAGAS judge is a different company's model.
+
+Reproduce: `python eval/benchmark.py run`, then `eval/ragas_score.py` (see `eval/requirements.txt`),
+then `python eval/benchmark.py report`.
 
 ## Quick start
 

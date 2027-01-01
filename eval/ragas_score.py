@@ -32,7 +32,7 @@ load_dotenv(ROOT / "backend" / ".env")
 JUDGE = os.getenv("RAGAS_MODEL", "qwen/qwen4-35b-a3b")
 ANSWERS = ROOT / "eval" / "runs" / "answers.json"
 OUT = ROOT / "eval" / "runs" / "ragas.json"
-PARALLEL = 6
+PARALLEL = 8        # more than this hits NVIDIA's rate limit
 
 
 class LocalEmbedding(BaseRagasEmbedding):
@@ -50,7 +50,7 @@ class LocalEmbedding(BaseRagasEmbedding):
 
 async def main(seconds: float) -> None:
     client = AsyncOpenAI(base_url=os.getenv("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1"),
-                         api_key=os.environ["NVIDIA_API_KEY"], timeout=60, max_retries=2)
+                         api_key=os.environ["NVIDIA_API_KEY"], timeout=60, max_retries=6)
     llm = llm_factory(JUDGE, client=client, max_tokens=6000, temperature=0,
                       extra_body={"chat_template_kwargs": {"enable_thinking": False}})
     faithful, relevant = Faithfulness(llm=llm), AnswerRelevancy(llm=llm, embeddings=LocalEmbedding(), strictness=1)

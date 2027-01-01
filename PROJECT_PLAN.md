@@ -72,13 +72,16 @@ Don't build everything at once. Tag each feature and protect the core.
       | Right document found | 9/22 (41%) | 18/22 (82%) |
       | Right page found | 9/15 (60%) | 12/15 (80%) |
 
-- [x] Personas live: Buffett, Marks, Ackman, Dalio (Dalio has only one short paper so far)
-- [ ] Lynch and Graham: defined, switch on by themselves once their books are ingested
+- [x] Personas live: Buffett, Marks, Ackman, Dalio, Lynch
+- [ ] Graham: defined, switches on by itself once his book is ingested
 - [x] Each persona searches its own texts **plus** the shared `reference` layer (MIT, Damodaran),
       labelled "Textbook" in citations
 - [x] `GET /personas` + persona switcher in UI
 - [x] Auto router: investor named in the question, else topic similarity + passage evidence (no LLM call)
-- [ ] Add routing and retrieval eval questions for Lynch and Graham with their books
+- [x] Eval questions for Lynch's books and Big Debt Crises: right book 10/11, right page 8/9
+- [x] Rebalanced routing after adding them (bigger books were winning on one lucky passage):
+      25/32 → 28/32, held out 13/16 → 14/16, now across five investors
+- [ ] Add routing and retrieval eval questions for Graham with his book
 - [ ] MIT slides with formulas extract poorly (e.g. modified duration); find a prose source
 
 ## Checkpoint 5 — Live market grounding + research agent
@@ -95,17 +98,39 @@ Don't build everything at once. Tag each feature and protect the core.
 - [x] Retry loop built, tested and **dropped**: the first search already found the expected document
       on 30/30 answerable questions, and retrying added 10–29 s (on battery). It did raise match
       scores on 4 of the 6 that retried; recheck with passage-level tests in Checkpoint 6
-- [ ] Compare answer quality against the plain pipeline (with RAGAS, Checkpoint 6)
+- [x] Compare answer quality against the plain pipeline: level on quality, better coverage (Checkpoint 6)
 - [ ] Local search is ~10× slower on battery; demo plugged in, or try a smaller reranker
 
 ## Checkpoint 6 — Evaluation & hallucination guard
 **Exit criterion:** every answer shows a faithfulness score; you have a benchmark table.
 
-- [ ] Grow the eval set to ~30–50 Q&A pairs, incl. questions that should be refused
-- [ ] RAGAS wired: faithfulness + answer-relevancy (no ground truth needed),
-      context-precision/recall (needs ground truth)
-- [ ] Faithfulness score **displayed as a badge on every chat response**
-- [ ] Benchmark report: baseline LLM vs plain RAG vs research agent
+- [x] Grow the eval set to 52 questions, incl. 7 that should be refused and 4 that need live data
+- [x] RAGAS wired: faithfulness + answer relevancy, with a different company's model as judge
+- [ ] RAGAS context precision/recall: needs written reference answers. Until then, retrieval is scored
+      by expected document and page (`eval/run_eval.py`)
+- [x] Support score **displayed as a badge on every answer**; unsupported sentences are listed
+- [x] Unsupported sentences trigger the one rewrite, which is kept only if it is better
+- [x] Measure the checker itself: 40 hand-labelled sentences, caught 17 of 18 unsupported ones, no
+      false alarms (`eval/judge_check.py`). It missed a ranking claim about a table
+- [ ] Live-data answers sometimes still open with a flat "No", against the prompt's rule
+- [x] Benchmark report: model alone vs plain RAG vs research agent
+
+| 52 questions | Model alone | Plain RAG | Research agent |
+|---|---|---|---|
+| Support score, RAGAS with an independent judge | 43% | 93% | 94% |
+| Support score, our own checker (favours the agent) | 42% | 98% | 100% |
+| Answer relevancy, RAGAS | 0.82 | 0.85 | 0.81 |
+| Cites the expected document | 0/41 | 39/41 | 40/41 |
+| Wrongly refused an answerable question | 1/45 | 6/45 | 1/45 |
+| Refused an unanswerable question | 5/7 | 7/7 | 5/7 |
+
+- Retrieval is what makes answers trustworthy. The model alone isn't always wrong, but under half of what
+  it says can be traced to the sources.
+- On the 39 questions both answered, the agent and plain RAG are level (94% vs 93%, within noise). The
+  agent's gain is coverage: it answers the live-data questions that plain RAG has to refuse.
+- In its two non-refusals the agent quoted today's price and said the investor's texts hold no view
+  or forecast. Nothing was made up, but they count as misses.
+- All three systems use the same model. The RAGAS judge is a different company's model.
 
 ## Checkpoint 7 — Debate Mode and PLUS features
 **Exit criterion:** core is rock-solid; these add demo wow-factor.
@@ -136,17 +161,20 @@ Don't build everything at once. Tag each feature and protect the core.
 
 ## Books to obtain (by hand)
 
-Save as text-based PDFs (not scans, no copy protection) in `ingestion/corpus/` with **exactly**
-these names, since the name sets the title, author and persona. If the edition differs, change the year.
+Run `python ingestion/prepare_books.py <folder with the PDFs>`: it copies and renames them. By hand:
+save text-based PDFs (not scans, no copy protection) in `ingestion/corpus/` with **exactly** these
+names, since the name sets the title, author and persona. If the edition differs, change the year.
+Avoid editions with other people's commentary (Jason Zweig's Graham, "Illuminated" Marks): it would
+be credited to the wrong person.
 
 | Priority | Book | Filename |
 |---|---|---|
-| 1 | One Up on Wall Street — Lynch | `lynch_1989_one-up-on-wall-street.pdf` |
-| 1 | Big Debt Crises — Dalio (free by email from principles.com) | `dalio_2018_big-debt-crises.pdf` |
-| 2 | The Intelligent Investor — Graham | `graham_1973_the-intelligent-investor.pdf` |
-| 3 | Beating the Street — Lynch | `lynch_1993_beating-the-street.pdf` |
+| ✅ | One Up on Wall Street — Lynch | `lynch_1989_one-up-on-wall-street.pdf` |
+| ✅ | Big Debt Crises — Dalio | `dalio_2018_big-debt-crises.pdf` |
+| 1 | The Intelligent Investor — Graham | `graham_1973_the-intelligent-investor.pdf` |
+| ✅ | Beating the Street — Lynch | `lynch_1993_beating-the-street.pdf` |
 | 3 | The Changing World Order — Dalio | `dalio_2021_the-changing-world-order.pdf` |
-| 3 | The Most Important Thing — Marks | `marks_2011_the-most-important-thing.pdf` |
+| 2 | The Most Important Thing — Marks | `marks_2011_the-most-important-thing.pdf` |
 
 Then run `python ingestion/ingest_corpus.py <name without .pdf>`.
 

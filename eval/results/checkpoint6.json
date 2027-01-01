@@ -1,0 +1,80 @@
+{
+ "questions": 52,
+ "systems": {
+  "llm": {
+   "supported_own_judge": 0.42,
+   "ragas_faithfulness": 0.431,
+   "ragas_answer_relevancy": 0.815,
+   "answers_fully_supported": [
+    3,
+    45
+   ],
+   "cites_expected_document": [
+    0,
+    41
+   ],
+   "refused_when_it_should": [
+    5,
+    7
+   ],
+   "refused_when_it_should_not": [
+    1,
+    45
+   ],
+   "answers_with_warnings": [
+    0,
+    45
+   ]
+  },
+  "rag": {
+   "supported_own_judge": 0.978,
+   "ragas_faithfulness": 0.928,
+   "ragas_answer_relevancy": 0.846,
+   "answers_fully_supported": [
+    33,
+    45
+   ],
+   "cites_expected_document": [
+    39,
+    41
+   ],
+   "refused_when_it_should": [
+    7,
+    7
+   ],
+   "refused_when_it_should_not": [
+    6,
+    45
+   ],
+   "answers_with_warnings": [
+    1,
+    45
+   ]
+  },
+  "agent": {
+   "supported_own_judge": 1.0,
+   "ragas_faithfulness": 0.941,
+   "ragas_answer_relevancy": 0.811,
+   "answers_fully_supported": [
+    44,
+    45
+   ],
+   "cites_expected_document": [
+    40,
+    41
+   ],
+   "refused_when_it_should": [
+    5,
+    7
+   ],
+   "refused_when_it_should_not": [
+    1,
+    45
+   ],
+   "answers_with_warnings": [
+    0,
+    45
+   ]
+  }
+ }
+}
