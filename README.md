@@ -11,6 +11,7 @@ For education, not financial advice.
 - **LLM:** NVIDIA NIM — Nemotron (OpenAI-compatible API)
 - **Embeddings:** sentence-transformers (local, free)
 - **Frontend:** React (Vite) + TailwindCSS + Axios
+- **Debate Mode:** two investors argue a question from their own writings, then a neutral judge sums up
 - **Agent:** LangGraph (plan → search + live data → write → check → one rewrite)
 - **Eval:** RAGAS, plus a per-answer support score checked against hand-labelled sentences
 

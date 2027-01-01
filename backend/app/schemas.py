@@ -15,6 +15,20 @@ def fail(code: str, message: str) -> dict:
     return {"success": False, "data": None, "error": {"code": code, "message": message}}
 
 
+class DebateRequest(BaseModel):
+    topic: str = Field(..., max_length=500)
+    persona_a: str
+    persona_b: str
+
+    @field_validator("topic")
+    @classmethod
+    def _not_blank(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("topic must not be empty")
+        return v
+
+
 class ChatRequest(BaseModel):
     query: str = Field(..., max_length=2000)
     persona: str = "auto"                    # "auto" or an id from GET /personas

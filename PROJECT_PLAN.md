@@ -135,8 +135,13 @@ Don't build everything at once. Tag each feature and protect the core.
 ## Checkpoint 7 — Debate Mode and PLUS features
 **Exit criterion:** core is rock-solid; these add demo wow-factor.
 
-- [ ] **Debate Mode (CORE, LangGraph):** opening A → opening B → rebuttals → neutral judge,
-      each side sourced only from its own texts
+- [x] **Debate Mode (CORE, LangGraph):** both openings → both rebuttals → neutral judge, each side
+      sourced only from its own texts and checked like any other answer (about 15–40 s)
+- [x] Price questions also search for how that investor judges a price (Lynch: P/E against growth;
+      Buffett: his acquisition criteria). Used in normal chat too
+- [ ] A side sometimes misses its best passage, so the same debate can be stronger or weaker from run to run
+- [ ] Chat still says "X's texts do not mention..." after reading only a few passages; Debate Mode
+      limits that claim to the passages found. Do the same in chat
 - [ ] **Buy checklist:** pass/fail per criterion, with a citation and a live number
 - [ ] **Compare investors:** one question, three cited answers side by side
 - [ ] **Document Ingestion UI:** user uploads a PDF → auto chunk + embed + queryable in same session

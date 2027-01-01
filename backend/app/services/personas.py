@@ -23,6 +23,7 @@ class Persona:
     philosophy: str             # one line, shown in the UI
     voice: str                  # style instructions injected into the system prompt
     aliases: str                # regex: a question naming these goes to this persona
+    price_tests: tuple[str, ...]  # searches that find how they judge a price; used with live company data
     topics: tuple[str, ...]     # typical questions; auto-routing matches against these
 
 
@@ -35,6 +36,8 @@ _ALL = [
             "long-term owner of the whole business: moat, management, owner earnings, price."
         ),
         aliases=r"(?i:\bbuffett?\b|\bberkshire\b|\bmunger\b)",
+        price_tests=("Acquisition criteria: good returns on equity while employing little or no debt",
+                     "It is better to buy a wonderful company at a fair price than a fair company at a wonderful price"),
         topics=(
             "What makes a business worth owning for decades?",
             "How do I recognise a durable competitive advantage?",
@@ -56,6 +59,7 @@ _ALL = [
             "around risk, investor psychology and the price paid rather than predictions."
         ),
         aliases=r"\bMarks\b|(?i:\bhoward marks\b|\boaktree\b)",
+        price_tests=("How does the price paid for an asset determine its risk and return?",),
         topics=(
             "How should I think about risk and the chance of losing money?",
             "Are investors being too greedy or too fearful?",
@@ -77,6 +81,7 @@ _ALL = [
             "change, the valuation, and what could go wrong."
         ),
         aliases=r"(?i:\backman\b|\bpershing\b)",
+        price_tests=("Valuation: price-to-earnings multiple and discount to intrinsic value of a high-quality business",),
         topics=(
             "How do activist investors influence a company?",
             "How can shareholders get a company to replace its leadership?",
@@ -97,6 +102,7 @@ _ALL = [
             "policy, and explain how each asset class behaves in each environment."
         ),
         aliases=r"(?i:\bdalio\b|\bbridgewater\b|\ball[- ]weather\b)",
+        price_tests=("How do expected returns and prices of stocks compare with cash and bonds?",),
         topics=(
             "How does the economy work as a machine?",
             "What happens when a country has too much debt?",
@@ -117,6 +123,7 @@ _ALL = [
             "tell its simple story, and compare its growth with its P/E."
         ),
         aliases=r"(?i:(?<!merrill )\blynch\b)",
+        price_tests=("How to tell whether a stock's price is fair: P/E ratio compared with growth rate",),
         topics=(
             "How can an ordinary person find great stocks in daily life?",
             "Is the P/E ratio reasonable for this growth rate?",
@@ -134,6 +141,7 @@ _ALL = [
             "every purchase against balance-sheet strength and margin of safety."
         ),
         aliases=r"(?i:\bgraham\b)",
+        price_tests=("What price is low enough to give a margin of safety over intrinsic value?",),
         topics=(
             "What is the difference between investing and speculating?",
             "How should a defensive investor choose stocks?",

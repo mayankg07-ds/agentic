@@ -3,6 +3,7 @@ mis-attribute every citation from that file."""
 
 import pytest
 
+from app.services import rag
 from app.services.ingestion import describe_source
 
 
@@ -21,3 +22,10 @@ def test_known_sources(stem, book, author, tag):
 def test_unrecognised_names_fall_back(stem):
     d = describe_source(stem)
     assert d["author"] == "Unknown" and d["persona_tag"] == "general"
+
+
+def test_an_answer_written_twice_is_kept_once():
+    once = "The price is well above what the growth rate would justify [S1]. Debt is 107.45% of equity, which fails the test [S1]."
+    assert rag.drop_repeats(once + once) == once
+    assert rag.drop_repeats(once + "\n\n" + once) == once
+    assert rag.drop_repeats("Yes. U.S. firms grew. Yes. " + once) == "Yes. U.S. firms grew. Yes. " + once

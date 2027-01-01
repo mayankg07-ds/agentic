@@ -61,10 +61,25 @@ Steps: `route`, `plan`, `search`, `market`, `write`, `check`, `revise`.
 `POST /api/v1/debate`
 ```json
 // request
-{ "topic": "Buy RELIANCE.NS at current valuation", "persona_a": "buffett", "persona_b": "ackman", "rounds": 2 }
+{ "topic": "Should ordinary investors just buy index funds?", "persona_a": "lynch", "persona_b": "buffett" }
 // response.data
-{ "transcript": [ {"persona": "buffett", "argument": "...", "citations": [...]}, ... ] }
+{
+  "topic": "...", "persona_a": "lynch", "persona_b": "buffett",
+  "transcript": [   // openings (a, b), then rebuttals (a, b); no rebuttals if a side has nothing to say
+    { "side": "a", "round": "opening" | "rebuttal", "persona": "lynch", "persona_name": "Peter Lynch",
+      "answer": "...", "citations": [...], "refused": false, "warnings": [], "faithfulness": 1.0, "unsupported": [] }
+  ],
+  "verdict": { "answer": "...", "faithfulness": 1.0, "unsupported": [] },   // null if neither side's texts cover it
+  "trace": [...]
+}
 ```
+Errors: 400 `SAME_PERSONA` or `PERSONA_UNAVAILABLE`, 422 for a blank topic, 502/503 as for `/chat`.
+
+`POST /api/v1/debate/stream` — same request, NDJSON like `/chat/stream`, plus each turn as soon as it is ready:
+```json
+{ "type": "turn", "data": { /* one transcript entry */ } }
+```
+Steps: `search`, `market`, `opening`, `rebuttal`, `judge`.
 
 ### Portfolio (Checkpoint 7)
 - `GET/POST/DELETE /api/v1/portfolio/holdings`

@@ -43,6 +43,11 @@ _BREAK = re.compile(r"(?<=[.!?])[\"”')*_]*\s+(?=[\"“'(*_]*[A-Z0-9])")
 _VERDICT = re.compile(r"^\W*(\d+)(\W*)(?:([YN])(?![A-Za-z])\W*?)?((?<=\W)[\"'“(]?\w.*)?$", re.IGNORECASE)
 
 
+def plain(answer: str) -> str:
+    """The answer without its [1] markers, for use where the numbers would mean nothing."""
+    return _CITE.sub("", answer).strip()
+
+
 def split_sentences(answer: str) -> list[str]:
     """Plain sentences without markdown, citations or headings."""
     out: list[str] = []

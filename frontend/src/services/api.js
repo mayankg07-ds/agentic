@@ -12,20 +12,18 @@ export const getHealth = () => api.get('/health').then((r) => r.data)
 export const getComponentHealth = () =>
   api.get('/health/components').then((r) => r.data)
 
-// --- Chat ---
-// The backend streams one JSON object per line: {type: 'step'} while the agent works,
-// then {type: 'result'} or {type: 'error'}. Calls onStep for each step and returns the
+// --- Chat and debate ---
+// The backend streams one JSON object per line: progress events while the agent works,
+// then {type: 'result'} or {type: 'error'}. Passes progress to onEvent and returns the
 // result's data, or throws a readable Error. Uses fetch: axios can't read a stream.
-const CHAT_TIMEOUT = 150000
-
-export const streamChat = async (query, persona, sessionId, onStep) => {
+const streamPost = async (path, body, timeout, onEvent) => {
   const abort = new AbortController()
-  const timer = setTimeout(() => abort.abort(), CHAT_TIMEOUT)
+  const timer = setTimeout(() => abort.abort(), timeout)
   try {
-    const r = await fetch('/api/v1/chat/stream', {
+    const r = await fetch(path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query, persona, session_id: sessionId }),
+      body: JSON.stringify(body),
       signal: abort.signal,
     })
     if (r.status === 422) throw new Error('Please type a question.')
@@ -41,9 +39,9 @@ export const streamChat = async (query, persona, sessionId, onStep) => {
       for (const line of lines) {
         if (!line.trim()) continue
         const event = JSON.parse(line)
-        if (event.type === 'step') onStep(event)
-        else if (event.type === 'result') return event.data
-        else throw new Error(event.error.message)
+        if (event.type === 'result') return event.data
+        if (event.type === 'error') throw new Error(event.error.message)
+        onEvent(event)
       }
       if (done) throw new Error('The connection closed before the answer arrived.')
     }
@@ -55,6 +53,15 @@ export const streamChat = async (query, persona, sessionId, onStep) => {
     clearTimeout(timer)
   }
 }
+
+export const streamChat = (query, persona, sessionId, onStep) =>
+  streamPost('/api/v1/chat/stream', { query, persona, session_id: sessionId }, 150000, onStep)
+
+// Calls onTurn with each side's case or rebuttal as soon as it is ready.
+export const streamDebate = (topic, a, b, { onStep, onTurn }) =>
+  streamPost('/api/v1/debate/stream', { topic, persona_a: a, persona_b: b }, 240000, (e) =>
+    e.type === 'turn' ? onTurn(e.data) : onStep(e),
+  )
 
 // --- Personas (Checkpoint 4) ---
 export const getPersonas = () => api.get('/api/v1/personas').then((r) => r.data.data)

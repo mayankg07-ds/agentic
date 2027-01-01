@@ -124,7 +124,10 @@ async def plan_node(s: State) -> dict:
         parts.append("get live figures for " + ", ".join(plan["companies"]))
     if plan["macro"]:
         parts.append("get current economic data")
-    return {"queries": [s["query"], *plan["searches"]], "companies": plan["companies"],
+    queries = [s["query"], *plan["searches"]]
+    if plan["companies"]:       # the investor's own yardstick, which the planner often misses
+        queries += s["persona"].price_tests
+    return {"queries": queries, "companies": plan["companies"],
             "macro": plan["macro"], "trace": _step("plan", "Plan: " + ", ".join(parts))}
 
 
@@ -140,25 +143,32 @@ async def _live(what: str, fn) -> tuple[Optional[dict], str]:
         return None, f"Live data for {what} is unavailable right now"
 
 
+async def fetch_live(companies: list[str], macro: bool) -> tuple[list[dict], list[str], list[str]]:
+    """(sources, notes about what is unavailable, a trace text for each request)"""
+    jobs = [_live(name, lambda n=name: market.quote_source(market.get_quote(market.resolve_symbol(n))))
+            for name in companies]
+    if macro:
+        jobs.append(_live("the economy", lambda: market.macro_source(market.get_macro())))
+    got = await asyncio.gather(*jobs)
+    return (list({src["chunk_id"]: src for src, _ in got if src}.values()),
+            [text for src, text in got if not src], [text for _, text in got])
+
+
 async def gather_node(s: State) -> dict:
     jobs: list[Any] = [
         rag.search_own(s["queries"], s["persona"], s.get("owner"), rag.search),
         rag.search_reference(s["query"], rag.search),
+        fetch_live(s["companies"], s["macro"]),
     ]
-    for name in s["companies"]:
-        jobs.append(_live(name, lambda n=name: market.quote_source(market.get_quote(market.resolve_symbol(n)))))
-    if s["macro"]:
-        jobs.append(_live("the economy", lambda: market.macro_source(market.get_macro())))
-    own, reference, *live = await asyncio.gather(*jobs)
+    own, reference, (live, notes, texts) = await asyncio.gather(*jobs)
 
     best = max((h["score"] for h in own.values()), default=0.0)
     trace = _step("search", f"Searched {s['persona'].name}'s texts (best match {best:.0%})")
-    for _, text in live:
+    for text in texts:
         trace += _step("market", text)
     return {
         "own": own, "reference": reference, "trace": trace,
-        "live": list({src["chunk_id"]: src for src, _ in live if src}.values()),
-        "notes": [text for src, text in live if not src],
+        "live": live, "notes": notes,
     }
 
 
@@ -174,17 +184,17 @@ async def write_node(s: State) -> dict:
     return {"raw": raw, "trace": _step("write", "Wrote an answer from the sources")}
 
 
-def _problems(result: dict) -> list[str]:
+def problems(result: dict) -> list[str]:
     return result["warnings"] + [
         f"Not supported by the sources: \"{u['text']}\"" + (f" ({u['reason']})" if u["reason"] else "")
         for u in result["unsupported"]]
 
 
-def _better(new: dict, old: dict) -> bool:
+def better(new: dict, old: dict) -> bool:
     """Is the rewrite an improvement? Giving up is only better if the draft was mostly unsupported."""
     if new["refused"]:
         return old["faithfulness"] is not None and old["faithfulness"] < 0.5
-    return len(_problems(new)) < len(_problems(old))
+    return len(problems(new)) < len(problems(old))
 
 
 async def check_node(s: State) -> dict:
@@ -196,23 +206,23 @@ async def check_node(s: State) -> dict:
         verdict = await faithfulness.judge(result["answer"], hits, _llm())
         if verdict:
             result["faithfulness"], result["unsupported"] = verdict["score"], verdict["unsupported"]
-        n = len(_problems(result))
+        n = len(problems(result))
         text = (f"Checked the answer against the sources: {n} issue{'s' * (n != 1)}" if n
                 else "Checked the answer against the sources: no issues found" if verdict
                 else "Checked citations, quotes and figures; the sentence check was unavailable")
-    if s.get("revised") and not _better(result, s["result"]):
+    if s.get("revised") and not better(result, s["result"]):
         return {"trace": _step("check", "The rewrite was no better, so the first version was kept")}
     return {"result": result, "trace": _step("check", text)}
 
 
 def after_check(s: State) -> str:
-    return "revise" if _problems(s["result"]) and not s.get("revised") else END
+    return "revise" if problems(s["result"]) and not s.get("revised") else END
 
 
 async def revise_node(s: State) -> dict:
     try:
         raw = await rag.generate(s["query"], s["persona"], _sources(s), _llm(), notes=s["notes"],
-                                 draft=s["raw"], problems=_problems(s["result"]))
+                                 draft=s["raw"], problems=problems(s["result"]))
     except rag.LLMFailed as e:    # keep the draft; its warnings stay visible
         log.warning("revision failed: %s", e)
         raw = s["raw"]

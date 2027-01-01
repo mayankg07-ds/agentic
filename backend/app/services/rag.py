@@ -278,13 +278,15 @@ def evidence_for(hits: list[dict]) -> str:
 # --------------------------------------------------------------------------- writing and checking
 async def generate(query: str, persona: Persona, hits: list[dict], llm, *,
                    notes: Optional[list[str]] = None, draft: Optional[str] = None,
-                   problems: Optional[list[str]] = None) -> str:
-    """Raw model text with [S1] tags. With `draft` and `problems`, a corrected version."""
+                   problems: Optional[list[str]] = None, rules: str = "") -> str:
+    """Raw model text with [S1] tags. With `draft` and `problems`, a corrected version.
+    `rules` adds to the system prompt (Debate Mode)."""
     user = build_user_prompt(query, hits)
     if notes:
         user += ("\n\nNote: " + ". ".join(notes) + ". Tell the reader, and do not supply "
                  "those figures from memory.")
-    messages = [ChatMessage("system", build_system_prompt(persona)), ChatMessage("user", user)]
+    messages = [ChatMessage("system", build_system_prompt(persona) + ("\n\n" + rules if rules else "")),
+                ChatMessage("user", user)]
     if draft is not None:
         messages += [
             ChatMessage("assistant", draft),
@@ -317,6 +319,18 @@ def _untag(text: str) -> str:
     return re.sub(r"\s+([.,;])", r"\1", _BARE_TAG.sub(name, text)).strip()
 
 
+def drop_repeats(text: str) -> str:
+    """The model sometimes writes its whole answer twice. Keeps the first copy of each long sentence."""
+    seen, out = set(), []
+    for part in re.split(r"((?<=[.!?])\s*(?=[A-Z*]))", text):
+        key = _norm(part)
+        if len(key) >= 40 and key in seen:
+            continue
+        seen.add(key)
+        out.append(part)
+    return "".join(out).strip()
+
+
 def finish(text: str, hits: list[dict], query: str = "") -> dict:
     """Turn raw model text into a checked answer: {answer, citations, warnings, refused}."""
     if text.lstrip("*_ ").startswith(REFUSAL_TAG):
@@ -325,7 +339,7 @@ def finish(text: str, hits: list[dict], query: str = "") -> dict:
                 "citations": [], "warnings": [], "refused": True}
     # A tag in mid-answer goes, along with the few words leading up to it ("Therefore, ").
     text = re.sub(r"[^.!?\]\n]{0,40}" + REFUSAL_TAG + r"\s*", " ", text)
-    final, citations, warnings = process_citations(re.sub(r" {2,}", " ", text), hits)
+    final, citations, warnings = process_citations(re.sub(r" {2,}", " ", drop_repeats(text)), hits)
     warnings += check_quotes(final, hits) + check_numbers(final, hits, query)
     return {"answer": final, "citations": citations, "warnings": warnings, "refused": False}
 

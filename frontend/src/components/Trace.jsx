@@ -1,5 +1,5 @@
 // The agent's steps: live while it works, folded away once the answer is there.
-function Steps({ steps, working }) {
+function Steps({ steps, next }) {
   return (
     <ol className="space-y-1.5 text-sm">
       {steps.map((s, i) => (
@@ -8,7 +8,7 @@ function Steps({ steps, working }) {
           {s.text}
         </li>
       ))}
-      {working && <li className="animate-pulse pl-5 text-slate-500">{NEXT[steps.at(-1)?.step] || 'Working…'}</li>}
+      {next && <li className="animate-pulse pl-5 text-slate-500">{next}</li>}
     </ol>
   )
 }
@@ -25,10 +25,11 @@ const NEXT = {
   revise: 'Checking again…',
 }
 
-export function LiveTrace({ steps }) {
+// `next` says what is happening now; by default it follows from the last chat step.
+export function LiveTrace({ steps, next }) {
   return (
     <div role="status" className="rounded-2xl rounded-bl-sm border border-slate-800 bg-slate-900/40 p-4">
-      <Steps steps={steps} working />
+      <Steps steps={steps} next={next || NEXT[steps.at(-1)?.step] || 'Working…'} />
     </div>
   )
 }

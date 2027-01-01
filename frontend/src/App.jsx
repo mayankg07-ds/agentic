@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react'
 import { getComponentHealth } from './services/api'
 import Chat from './components/Chat'
+import Debate from './components/Debate'
+
+const TABS = [
+  ['ask', 'Ask', Chat],
+  ['debate', 'Debate', Debate],
+]
 
 function Dot({ label, ok }) {
   return (
@@ -14,6 +20,7 @@ function Dot({ label, ok }) {
 export default function App() {
   const [health, setHealth] = useState(null)
   const [offline, setOffline] = useState(false)
+  const [tab, setTab] = useState('ask')
 
   useEffect(() => {
     getComponentHealth().then(setHealth).catch(() => setOffline(true))
@@ -37,9 +44,27 @@ export default function App() {
             )}
           </div>
         </header>
-        <main className="flex flex-1 flex-col pt-4">
-          <Chat />
-        </main>
+        <nav className="flex gap-1 pt-3" aria-label="Mode">
+          {TABS.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-current={tab === id ? 'page' : undefined}
+              onClick={() => setTab(id)}
+              className={`rounded-lg px-4 py-1.5 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+                tab === id ? 'bg-slate-800 text-slate-100' : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+        {/* Both stay mounted, so switching tabs never loses a conversation. */}
+        {TABS.map(([id, , View]) => (
+          <main key={id} hidden={tab !== id} className={tab === id ? 'flex flex-1 flex-col pt-4' : ''}>
+            <View />
+          </main>
+        ))}
         <p className="pb-3 text-center text-xs text-slate-600">
           Educational analysis of published writing, not personalized financial advice.
         </p>
