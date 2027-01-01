@@ -142,7 +142,10 @@ Don't build everything at once. Tag each feature and protect the core.
 - [ ] A side sometimes misses its best passage, so the same debate can be stronger or weaker from run to run
 - [ ] Chat still says "X's texts do not mention..." after reading only a few passages; Debate Mode
       limits that claim to the passages found. Do the same in chat
-- [ ] **Buy checklist:** pass/fail per criterion, with a citation and a live number
+- [x] **Buy checklist:** met / partly / not met per criterion, each with an exact quote, its page and the
+      company's figures. Buffett, Lynch and Ackman; no language model, so results are repeatable
+- [x] Says whether each cutoff is the book's or ours, and lists what numbers can't settle
+- [ ] Graham's checklist once his book is added (his tests are mostly numeric, so it should suit him best)
 - [ ] **Compare investors:** one question, three cited answers side by side
 - [ ] **Document Ingestion UI:** user uploads a PDF → auto chunk + embed + queryable in same session
 - [ ] **Chat history** in MongoDB, with follow-up questions

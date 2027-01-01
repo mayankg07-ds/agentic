@@ -49,7 +49,7 @@ On failure: `{ "success": false, "data": null, "error": {"code": "...", "message
 Steps: `route`, `plan`, `search`, `market`, `write`, `check`, `revise`.
 
 ### Personas (Checkpoint 4)
-- `GET /api/v1/personas` → `[{id, name, philosophy, source_books[], available}]`
+- `GET /api/v1/personas` → `[{id, name, philosophy, source_books[], available, has_checklist}]`
   (`available` is false until that investor's texts are indexed; asking for them returns 400 `PERSONA_UNAVAILABLE`)
 
 ### Market (Checkpoint 5)
@@ -80,6 +80,29 @@ Errors: 400 `SAME_PERSONA` or `PERSONA_UNAVAILABLE`, 422 for a blank topic, 502/
 { "type": "turn", "data": { /* one transcript entry */ } }
 ```
 Steps: `search`, `market`, `opening`, `rebuttal`, `judge`.
+
+### Buy checklist (Checkpoint 7)
+`POST /api/v1/checklist` — no language model: quoted criteria plus arithmetic on yearly accounts
+```json
+// request (company: a name or a ticker)
+{ "company": "ITC", "persona": "buffett" }
+// response.data
+{
+  "persona": "buffett", "persona_name": "Warren Buffett", "symbol": "ITC.NS", "name": "ITC Limited",
+  "currency": "INR", "price": 297.65, "pe": 19.75, "as_of": "...", "source": "Yahoo Finance",
+  "met": 2, "measured": 3,                 // "unknown" criteria are not counted in measured
+  "criteria": [{
+    "id": "debt", "title": "Little or no debt", "status": "pass" | "mixed" | "fail" | "unknown",
+    "finding": "Debt is 1% of equity in its latest quarterly figures.", "rule": "Debt up to 50% of equity. Above 100% is a fail.",
+    "cutoff": "book" | "ours",             // does the text give the number, or did we choose it?
+    "quote": "...", "citation": { /* see below */ }
+  }],
+  "judge": [{ "question": "...", "quote": "...", "citation": {...} }],   // what figures can't settle
+  "years": [{ "year_end": "2026-03-31", "net_income": 0, "equity": 0, "total_debt": 0, "long_term_debt": 0, "free_cash_flow": 0, "shares": 0 }],
+  "financial_currency": "INR", "note": "..."
+}
+```
+Errors: 400 `NO_CHECKLIST` (Marks, Dalio), `NOT_A_COMPANY` (funds) or `PERSONA_UNAVAILABLE`, 404 `SYMBOL_NOT_FOUND`, 502 `MARKET_UNAVAILABLE`.
 
 ### Portfolio (Checkpoint 7)
 - `GET/POST/DELETE /api/v1/portfolio/holdings`

@@ -15,6 +15,19 @@ def fail(code: str, message: str) -> dict:
     return {"success": False, "data": None, "error": {"code": code, "message": message}}
 
 
+class ChecklistRequest(BaseModel):
+    company: str = Field(..., max_length=100)        # a name or a ticker
+    persona: str
+
+    @field_validator("company")
+    @classmethod
+    def _not_blank(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("company must not be empty")
+        return v
+
+
 class DebateRequest(BaseModel):
     topic: str = Field(..., max_length=500)
     persona_a: str

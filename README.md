@@ -12,6 +12,7 @@ For education, not financial advice.
 - **Embeddings:** sentence-transformers (local, free)
 - **Frontend:** React (Vite) + TailwindCSS + Axios
 - **Debate Mode:** two investors argue a question from their own writings, then a neutral judge sums up
+- **Buy checklist:** an investor's own criteria, quoted and cited, checked against a company's accounts by plain arithmetic
 - **Agent:** LangGraph (plan → search + live data → write → check → one rewrite)
 - **Eval:** RAGAS, plus a per-answer support score checked against hand-labelled sentences
 

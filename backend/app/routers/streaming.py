@@ -1,4 +1,4 @@
-"""Shared by the routes that run an agent: error codes and one-JSON-object-per-line replies."""
+"""Shared by the feature routes: error codes and one-JSON-object-per-line replies."""
 
 import json
 import logging
@@ -7,7 +7,8 @@ from typing import AsyncIterator
 from fastapi.responses import StreamingResponse
 
 from app.schemas import fail
-from app.services import rag
+from app.services import market, rag
+from app.services.checklist import NoChecklist, NotACompany
 from app.services.debate import SamePersona
 from app.services.personas import PersonaUnavailable
 
@@ -19,6 +20,14 @@ def error(e: Exception) -> tuple[int, dict]:
         return 400, fail("PERSONA_UNAVAILABLE", str(e))
     if isinstance(e, SamePersona):
         return 400, fail("SAME_PERSONA", str(e))
+    if isinstance(e, NoChecklist):
+        return 400, fail("NO_CHECKLIST", str(e))
+    if isinstance(e, NotACompany):
+        return 400, fail("NOT_A_COMPANY", str(e))
+    if isinstance(e, market.SymbolNotFound):
+        return 404, fail("SYMBOL_NOT_FOUND", str(e))
+    if isinstance(e, market.MarketUnavailable):
+        return 502, fail("MARKET_UNAVAILABLE", str(e))
     if isinstance(e, rag.LLMUnavailable):
         return 503, fail("LLM_NOT_CONFIGURED", str(e))
     if isinstance(e, rag.LLMFailed):

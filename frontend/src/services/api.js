@@ -66,6 +66,19 @@ export const streamDebate = (topic, a, b, { onStep, onTurn }) =>
 // --- Personas (Checkpoint 4) ---
 export const getPersonas = () => api.get('/api/v1/personas').then((r) => r.data.data)
 
+// --- Checklist (Checkpoint 7) ---
+export const getChecklist = (company, persona) =>
+  api
+    .post('/api/v1/checklist', { company, persona })
+    .then((r) => r.data.data)
+    .catch((e) => {
+      throw new Error(
+        e.response?.data?.error?.message ||
+          (e.response ? `The server returned an error (${e.response.status}).` : "Can't reach the backend."),
+        { cause: e },
+      )
+    })
+
 // --- Market (Checkpoint 5) ---
 export const getQuote = (symbol) =>
   api.get(`/api/v1/market/quote/${symbol}`).then((r) => r.data)

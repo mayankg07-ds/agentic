@@ -128,9 +128,50 @@ def get_quote(symbol: str) -> dict:
             "financial_currency": i.get("financialCurrency") or i.get("currency") or "",
             "as_of": when.strftime("%Y-%m-%d %H:%M UTC"),
             "source": "Yahoo Finance",
+            "type": i.get("quoteType"),
+            "sector": i.get("sector"),
+            "total_cash": i.get("totalCash"),
+            "total_debt": i.get("totalDebt"),
         }
 
     return _cached(("quote", symbol), QUOTE_TTL, load)
+
+
+_YEARLY = {"net_income": "Net Income", "equity": "Stockholders Equity", "total_debt": "Total Debt",
+           "long_term_debt": "Long Term Debt", "free_cash_flow": "Free Cash Flow", "shares": "Ordinary Shares Number"}
+
+
+def _yahoo_years(symbol: str) -> dict[str, dict[str, float]]:
+    """{year end: {Yahoo's row name: value}} from the three yearly statements."""
+    import yfinance as yf
+
+    out: dict[str, dict[str, float]] = {}
+    try:
+        t = yf.Ticker(symbol)
+        for frame in (t.income_stmt, t.balance_sheet, t.cashflow):
+            for day in frame.columns:
+                for row in frame.index.intersection(list(_YEARLY.values())):
+                    v = frame.at[row, day]
+                    if v == v:                  # not NaN
+                        out.setdefault(str(day)[:10], {})[row] = float(v)
+    except Exception as e:
+        raise MarketUnavailable(f"Yahoo Finance did not return accounts for {symbol}.") from e
+    return out
+
+
+def get_years(symbol: str) -> list[dict]:
+    """Yearly accounts, oldest first (Yahoo has about four years). Missing figures are None."""
+    symbol = symbol.strip().upper()
+
+    def load() -> list[dict]:
+        found = _yahoo_years(symbol)
+        years = [{"year_end": day, **{k: rows.get(name) for k, name in _YEARLY.items()}}
+                 for day, rows in sorted(found.items()) if "Net Income" in rows]
+        if not years:           # also what a rate limit looks like, so it must not be cached
+            raise MarketUnavailable(f"Yahoo Finance has no yearly accounts for {symbol}.")
+        return years
+
+    return _cached(("years", symbol), SYMBOL_TTL, load)
 
 
 # --------------------------------------------------------------------------- macro

@@ -109,6 +109,21 @@ def indexed_books() -> dict[str, list[str]]:
     return {tag: sorted(titles) for tag, titles in books.items()}
 
 
+def _plain(text: str) -> str:
+    """Same words, whatever the spacing and quote marks."""
+    return " ".join(re.sub(r"[“”\"]", '"', re.sub(r"[‘’]", "'", text)).lower().split())
+
+
+def find_quote(doc_id: str, page: int, quote: str) -> Optional[dict]:
+    """The passage on that page holding these exact words, as a citation. None if there isn't one."""
+    idx, want = _index(get_collection()), _plain(quote)
+    for cid, doc, m in zip(idx["ids"], idx["docs"], idx["metas"]):
+        if m.get("doc_id") == doc_id and m["page"] == page and want in _plain(doc):
+            return {"chunk_id": cid, "book": m["book"], "author": m["author"], "page": page,
+                    "passage": doc, "score": 1.0, "kind": "investor"}
+    return None
+
+
 def _match(meta: dict, where: Optional[dict]) -> bool:
     return not where or all(meta.get(k) == v for k, v in where.items())
 

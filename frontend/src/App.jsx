@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { getComponentHealth } from './services/api'
 import Chat from './components/Chat'
+import Checklist from './components/Checklist'
 import Debate from './components/Debate'
 
 const TABS = [
   ['ask', 'Ask', Chat],
   ['debate', 'Debate', Debate],
+  ['checklist', 'Checklist', Checklist],
 ]
 
 function Dot({ label, ok }) {
