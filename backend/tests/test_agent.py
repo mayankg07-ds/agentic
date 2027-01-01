@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.core.llm import LLMResponse
 from app.main import app
-from app.services import agent, market, personas, rag
+from app.services import agent, faithfulness, market, personas, rag
 
 QUOTE = {
     "symbol": "ITC.NS", "name": "ITC Limited", "currency": "INR", "price": 296.6, "pe": 19.68,
@@ -29,13 +29,14 @@ def hit(i, score=0.9, text="Price is what you pay; value is what you get."):
 class Script:
     """Answers each kind of call in turn; the last reply of a kind repeats."""
 
-    def __init__(self, plan="{}", answers=("Value matters [S1].",)):
-        self.replies = {"plan": [plan], "answer": list(answers)}
+    def __init__(self, plan="{}", answers=("Value matters [S1].",), judge=("1 Y\n2 Y",)):
+        self.replies = {"plan": [plan], "answer": list(answers), "judge": list(judge)}
         self.calls = []
 
     async def chat(self, messages, **kw):
         first = messages[0].content
-        kind = "plan" if first.startswith("You plan") else "answer"
+        kind = ("plan" if first.startswith("You plan") else
+                "judge" if first.startswith("You check") else "answer")
         self.calls.append((kind, messages))
         queue = self.replies[kind]
         reply = queue.pop(0) if len(queue) > 1 else queue[0]
@@ -45,6 +46,9 @@ class Script:
 
     def count(self, kind):
         return sum(k == kind for k, _ in self.calls)
+
+    def last(self, kind):
+        return [m for k, m in self.calls if k == kind][-1]
 
 
 @pytest.fixture
@@ -69,7 +73,7 @@ def test_simple_question_takes_the_short_path(go):
     r, steps = go(s)
     assert steps == ["route", "plan", "search", "write", "check"]
     assert r["answer"] == "Value matters [1]." and not r["warnings"] and not r["refused"]
-    assert len(s.calls) == 2
+    assert r["faithfulness"] == 1.0 and len(s.calls) == 3
 
 
 def test_live_figures_are_cited_like_any_source(go):
@@ -78,7 +82,7 @@ def test_live_figures_are_cited_like_any_source(go):
     r, steps = go(s, query="Would Buffett like ITC today?")
     assert "market" in steps and not r["warnings"]
     assert [(c["kind"], c["page"]) for c in r["citations"]] == [("market", None), ("investor", 1)]
-    prompt = s.calls[-1][1][1].content
+    prompt = s.last("answer")[1].content
     assert "(live data)" in prompt and "Not available: PEG ratio" in prompt
 
 
@@ -94,20 +98,64 @@ def test_missing_market_data_is_reported_not_fatal(go, monkeypatch, error, text)
     s = Script(plan='{"companies": ["Foo"]}')
     r, _ = go(s)
     assert r["answer"] and any(text in t["text"] for t in r["trace"])
-    assert text in s.calls[-1][1][1].content        # the writer is told, so it won't guess
+    assert text in s.last("answer")[1].content        # the writer is told, so it won't guess
 
 
 def test_invented_figure_is_sent_back_once(go):
     s = Script(answers=["It earned 47.3% [S1].", "It earned a lot [S1]."])
     r, steps = go(s)
     assert steps[-3:] == ["check", "revise", "check"] and not r["warnings"]
-    assert "47.3" in s.calls[-1][1][-1].content
+    assert "47.3" in s.last("answer")[-1].content
 
 
 def test_stubborn_problem_stays_visible(go):
     s = Script(answers=["It earned 47.3% [S1]."])
     r, steps = go(s)
     assert steps.count("revise") == 1 and "47.3" in r["warnings"][0]
+
+
+def test_unsupported_sentence_is_sent_back(go):
+    s = Script(answers=["Value matters [S1]. It rules its market [S1].", "Value matters [S1]."],
+               judge=['1 Y\n2 N "rules its market" is not stated', "1 Y"])
+    r, steps = go(s)
+    assert steps[-3:] == ["check", "revise", "check"]
+    assert "It rules its market." in s.last("answer")[-1].content
+    assert r["faithfulness"] == 1.0 and r["unsupported"] == [] and r["answer"] == "Value matters [1]."
+
+
+def test_rewrite_that_is_no_better_is_dropped(go):
+    s = Script(answers=["First [S1]. Wrong [S1].", "Second [S1]. Wrong [S1]."], judge=["1 Y\n2 N made up"])
+    r, _ = go(s)
+    assert r["answer"].startswith("First") and r["faithfulness"] == 0.5
+    assert r["unsupported"] == [{"text": "Wrong.", "reason": "made up"}]
+
+
+@pytest.mark.parametrize("first_verdict, gives_up", [("1 Y\n2 Y\n3 N x", False), ("1 N x\n2 N x\n3 Y", True)])
+def test_rewrite_may_give_up_only_on_a_mostly_wrong_draft(go, first_verdict, gives_up):
+    r, _ = go(Script(answers=["One [S1]. Two [S1]. Three [S1].", f"{rag.REFUSAL_TAG} Not covered."],
+                     judge=[first_verdict]))
+    assert r["refused"] is gives_up
+
+
+@pytest.mark.parametrize("reply", [RuntimeError("down"), "looks fine to me", ""])
+def test_broken_judge_never_looks_like_a_good_score(go, reply):
+    r, steps = go(Script(judge=[reply]))
+    assert r["answer"] and r["faithfulness"] is None and "revise" not in steps
+    assert "unavailable" in r["trace"][-1]["text"]
+
+
+def test_sentence_splitting():
+    text = ("## Heading\n**Another one**\nMr. Market offers a price [1]. It was 19.7 in the U.S. market [2][3].\n\n"
+            '- **Moat:** he wants one [1]\n1. He said "buy well." Then he waited.')
+    assert faithfulness.split_sentences(text) == [
+        "Mr. Market offers a price.", "It was 19.7 in the U.S. market.", "Moat: he wants one",
+        'He said "buy well."', "Then he waited."]
+
+
+def test_verdict_parsing():
+    got = faithfulness.parse_verdicts('1 Y\n2. N - "x" is missing\n**3** -\n4: n\n9 Y\nNone of it\n5 Yes\n6 - N made up\n7 - intro\n8 N', 8)
+    assert got == {1: ("Y", ""), 2: ("N", '"x" is missing'), 3: ("-", ""), 4: ("N", ""),
+                   6: ("N", "made up"), 7: ("-", ""), 8: ("N", "")}
 
 
 def test_refusal_is_recognised(go):

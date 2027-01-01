@@ -35,7 +35,8 @@ On failure: `{ "success": false, "data": null, "error": {"code": "...", "message
   "refused": false,            // true when the sources don't cover the question
   "warnings": ["Figures not found in the sources: 47.3"],
   "trace": [{ "step": "route", "text": "..." }],
-  "faithfulness": 0.92        // null until Checkpoint 6
+  "faithfulness": 0.92,       // share of sentences the sources support (LLM-judged); null if refused or the check failed
+  "unsupported": [{ "text": "It dominates its market.", "reason": "market position is not stated" }]
 }
 ```
 

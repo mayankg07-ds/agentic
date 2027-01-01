@@ -1,0 +1,51 @@
+{
+  "_about": "Hand-labelled sentences for eval/judge_check.py, written and labelled before the judge saw them. Y = supported by the passage, N = not, - = nothing to check. Many N sentences are true in the real world but not stated in the passage, which is the hard case.",
+  "cases": [
+    {"chunk": "berkshire_1989-p022-001", "sentences": [
+      ["Y", "Buffett says that after 25 years he and Charlie have learned to avoid difficult business problems rather than solve them."],
+      ["Y", "He compares easy decisions to one-foot hurdles that can be stepped over."],
+      ["Y", "American Express and GEICO are given as businesses that once faced a huge but solvable problem."],
+      ["N", "He advises investors to seek out troubled companies because turnarounds usually pay best."],
+      ["N", "Berkshire still owns a large stake in American Express."],
+      ["N", "The Buffalo newspaper went on to become Berkshire's most profitable business."],
+      ["-", "The passage does not say how to identify an easy problem in advance."]]},
+    {"chunk": "berkshire_2011-p017-001", "sentences": [
+      ["Y", "Treasury bills returned 5.7% a year over the 47-year period."],
+      ["Y", "An investor paying a 25% average tax rate would have earned no real income."],
+      ["Y", "Inflation cost that investor about three times as much as income tax did."],
+      ["Y", "High interest rates can make up for inflation risk, as they did in the early 1980s."],
+      ["N", "Buffett recommends holding gold as protection against inflation."],
+      ["N", "Stocks returned about 9% a year over the same period."],
+      ["N", "He says bonds are safe for investors who hold them to maturity."],
+      ["-", "Here is how the passage explains it."]]},
+    {"chunk": "bridgewater_2012_the-all-weather-story-p004-001", "sentences": [
+      ["Y", "A portfolio's return can be split into cash, beta and alpha."],
+      ["Y", "The cash rate is set by a central bank and not by the investor."],
+      ["Y", "A 10-year yield of 2% is low by historical standards but high compared with cash at 0%."],
+      ["N", "All Weather holds about 30% in stocks and 40% in long-term bonds."],
+      ["N", "The approach has beaten the S&P 500 with less risk."],
+      ["N", "Most investors already think about returns in these terms."]]},
+    {"chunk": "pershing_2021-p011-001", "sentences": [
+      ["Y", "Lowe's was the largest contributor to gross performance in 2021, at 10.8%."],
+      ["Y", "Pershing Square Tontine Holdings was the biggest detractor in 2021."],
+      ["Y", "Interest rate swaptions helped performance both in 2021 and in early 2022."],
+      ["N", "Ackman bought the swaptions because he expected the Federal Reserve to fall behind on inflation."],
+      ["N", "Chipotle added to performance in early 2022."],
+      ["N", "Hilton was the second-largest contributor in 2021."]]},
+    {"chunk": "berkshire_2008-p016-001", "sentences": [
+      ["Y", "General Re held 23,218 derivatives contracts with 884 counterparties when Berkshire bought it."],
+      ["Y", "Winding the book down took more than five years and cost over $400 million."],
+      ["Y", "Buffett doubts that better disclosure would fix the problems with derivatives."],
+      ["N", "Buffett called derivatives financial weapons of mass destruction."],
+      ["N", "Berkshire has never used derivatives since closing that book."],
+      ["N", "General Re's losses were caused by the 2008 financial crisis."]]},
+    {"chunk": "ITC", "sentences": [
+      ["Y", "ITC's return on equity is 26.8% and its net profit margin is 24.4%."],
+      ["Y", "Earnings in the latest quarter were 18.8% lower than a year earlier."],
+      ["Y", "The company carries very little debt compared with its equity."],
+      ["N", "ITC's dominant position in its home market suggests a durable franchise."],
+      ["N", "Its cigarette business generates most of its profit."],
+      ["N", "Management has a strong record of allocating capital."],
+      ["-", "This is an inference from the figures, not a recommendation."]]}
+  ]
+}

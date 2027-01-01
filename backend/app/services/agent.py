@@ -4,7 +4,9 @@
 
   plan     one LLM call: search wording, plus which live figures are needed
   gather   search the investor's texts and fetch market data, in parallel
-  check    invalid citations, unverified quotes, figures that no source contains
+  check    invalid citations, unverified quotes, figures that no source contains (exact),
+           and sentences the sources don't support (one LLM call, see faithfulness.py)
+  revise   one rewrite, kept only if it has fewer problems than the draft
 
 There was also a "search again if the match is weak" loop. It was removed after testing:
 on 30 answerable questions the first search already found the expected document every
@@ -28,7 +30,7 @@ from typing import Annotated, Any, AsyncIterator, Optional, TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from app.core.llm import ChatMessage, get_llm_client
-from app.services import market, rag
+from app.services import faithfulness, market, rag
 from app.services.personas import Persona
 from app.services.routing import route
 
@@ -172,27 +174,49 @@ async def write_node(s: State) -> dict:
     return {"raw": raw, "trace": _step("write", "Wrote an answer from the sources")}
 
 
+def _problems(result: dict) -> list[str]:
+    return result["warnings"] + [
+        f"Not supported by the sources: \"{u['text']}\"" + (f" ({u['reason']})" if u["reason"] else "")
+        for u in result["unsupported"]]
+
+
+def _better(new: dict, old: dict) -> bool:
+    """Is the rewrite an improvement? Giving up is only better if the draft was mostly unsupported."""
+    if new["refused"]:
+        return old["faithfulness"] is not None and old["faithfulness"] < 0.5
+    return len(_problems(new)) < len(_problems(old))
+
+
 async def check_node(s: State) -> dict:
-    result = rag.finish(s["raw"], _sources(s), s["query"])
-    n = len(result["warnings"])
-    text = ("Sources don't cover this" if result["refused"]
-            else f"Checked citations, quotes and figures: {n} issue{'s' * (n != 1)}" if n
-            else "Checked citations, quotes and figures: all found in the sources")
+    hits = _sources(s)
+    result = {**rag.finish(s["raw"], hits, s["query"]), "faithfulness": None, "unsupported": []}
+    if result["refused"]:
+        text = "Sources don't cover this"
+    else:
+        verdict = await faithfulness.judge(result["answer"], hits, _llm())
+        if verdict:
+            result["faithfulness"], result["unsupported"] = verdict["score"], verdict["unsupported"]
+        n = len(_problems(result))
+        text = (f"Checked the answer against the sources: {n} issue{'s' * (n != 1)}" if n
+                else "Checked the answer against the sources: no issues found" if verdict
+                else "Checked citations, quotes and figures; the sentence check was unavailable")
+    if s.get("revised") and not _better(result, s["result"]):
+        return {"trace": _step("check", "The rewrite was no better, so the first version was kept")}
     return {"result": result, "trace": _step("check", text)}
 
 
 def after_check(s: State) -> str:
-    return "revise" if s["result"]["warnings"] and not s.get("revised") else END
+    return "revise" if _problems(s["result"]) and not s.get("revised") else END
 
 
 async def revise_node(s: State) -> dict:
     try:
         raw = await rag.generate(s["query"], s["persona"], _sources(s), _llm(), notes=s["notes"],
-                                 draft=s["raw"], problems=s["result"]["warnings"])
+                                 draft=s["raw"], problems=_problems(s["result"]))
     except rag.LLMFailed as e:    # keep the draft; its warnings stay visible
         log.warning("revision failed: %s", e)
         raw = s["raw"]
-    return {"raw": raw, "revised": True, "trace": _step("revise", "Fixed the issues found")}
+    return {"raw": raw, "revised": True, "trace": _step("revise", "Rewrote the answer to fix them")}
 
 
 # --------------------------------------------------------------------------- graph
@@ -231,7 +255,7 @@ async def stream(query: str, persona: str = "auto", owner: Optional[str] = None)
     hits, p = _sources(s), s["persona"]
     yield {"type": "result", "data": {
         **s["result"], "persona": p.id, "persona_name": p.name, "routed_by": s["routed_by"],
-        "contexts": [h["passage"] for h in hits], "faithfulness": None,
+        "contexts": [h["passage"] for h in hits],
         "evidence": rag.evidence_for(hits), "queries": s["queries"], "trace": s["trace"],
     }}
 
