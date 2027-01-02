@@ -30,11 +30,16 @@ NYU = "https://pages.stern.nyu.edu/~adamodar/pdfiles/eqnotes"
 MANIFEST: dict[str, str] = {
     # Buffett. Older letters exist only as HTML and are printed to PDF, so their
     # page numbers are those of our PDF, not of an official document.
-    **{f"berkshire_{y}": f"{BRK}/letters/{y}.html" for y in (1983, 1986, 1987)},
+    # Stops at 2024: the 2025 letter was written by his successor, so it must not be credited to him.
+    **{f"berkshire_{y}": f"{BRK}/letters/{y}.html" for y in (*range(1977, 1989), *range(1990, 1996), 1997)},
     **{
         f"berkshire_{y}": f"{BRK}/letters/{y}ltr.pdf"
-        for y in (2005, 2007, 2010, 2011, 2013, 2014, 2016, 2018, 2023, 2024)
+        for y in (*range(2003, 2008), *range(2009, 2020), *range(2021, 2025))
     },
+    "berkshire_1998": f"{BRK}/letters/1998pdf.pdf",
+    "berkshire_1999": f"{BRK}/letters/final1999pdf.pdf",
+    "berkshire_2000": f"{BRK}/letters/2000pdf.pdf",
+    "berkshire_2002": f"{BRK}/letters/2002pdf.pdf",
     "buffett_1996_berkshire-owners-manual": f"{BRK}/ownman.pdf",
     # Marks
     "marks_2000_bubble": f"{OAK}/2000-01-02-bubble.pdf",

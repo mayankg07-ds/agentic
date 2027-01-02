@@ -141,7 +141,8 @@ _ALL = [
             "every purchase against balance-sheet strength and margin of safety."
         ),
         aliases=r"(?i:\bgraham\b)",
-        price_tests=("What price is low enough to give a margin of safety over intrinsic value?",),
+        price_tests=("Price earnings ratio and price to book value limits for the defensive investor",
+                     "Strong financial condition: current assets at least twice current liabilities"),
         topics=(
             "What is the difference between investing and speculating?",
             "How should a defensive investor choose stocks?",

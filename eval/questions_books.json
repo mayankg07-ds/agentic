@@ -1,5 +1,5 @@
 {
-  "_about": "Lynch's two books, Dalio's Big Debt Crises, Graham's The Intelligent Investor and Marks's The Most Important Thing. Expected pages were chosen by keyword-searching the PDFs before the books were searched by the app.",
+  "_about": "Lynch's two books, Dalio's Big Debt Crises, Graham's The Intelligent Investor and Marks's The Most Important Thing, and the Berkshire letters added last (n1-n5). Expected pages were chosen by keyword-searching the PDFs before the books were searched by the app.",
   "questions": [
     {"id": "l1", "q": "What is a tenbagger?", "persona": "lynch", "docs": ["lynch_1989_one-up-on-wall-street"], "pages": [34, 35, 42, 94]},
     {"id": "l2", "q": "What is diworseification?", "persona": "lynch", "docs": ["lynch_1989_one-up-on-wall-street"], "pages": [124, 157, 158, 159]},
@@ -22,6 +22,11 @@
     {"id": "h1", "q": "Why is investing like amateur tennis, a loser's game?", "persona": "marks", "docs": ["marks_2013_the-most-important-thing-illuminated"], "pages": [190, 191]},
     {"id": "h2", "q": "What are alternative histories and what do they say about luck?", "persona": "marks", "docs": ["marks_2013_the-most-important-thing-illuminated"], "pages": [67, 71, 89, 181, 184, 187]},
     {"id": "h3", "q": "Why do forced sellers create opportunities?", "persona": "marks", "docs": ["marks_2013_the-most-important-thing-illuminated"], "pages": [158, 159]},
-    {"id": "h4", "q": "How does asymmetry show that an investor adds value?", "persona": "marks", "docs": ["marks_2013_the-most-important-thing-illuminated"], "pages": [220, 226, 227, 241]}
+    {"id": "h4", "q": "How does asymmetry show that an investor adds value?", "persona": "marks", "docs": ["marks_2013_the-most-important-thing-illuminated"], "pages": [220, 226, 227, 241]},
+    {"id": "n1", "q": "Why does Buffett insist on a margin of safety in the purchase price?", "persona": "buffett", "docs": ["berkshire_1992"], "pages": [13]},
+    {"id": "n2", "q": "Why does Buffett call derivatives financial weapons of mass destruction?", "persona": "buffett", "docs": ["berkshire_2002"], "pages": [12, 13, 14]},
+    {"id": "n3", "q": "What does Buffett learn from Ted Williams about waiting for the right pitch?", "persona": "buffett", "docs": ["berkshire_1997"], "pages": [3]},
+    {"id": "n4", "q": "Why did Buffett finally close the textile business?", "persona": "buffett", "docs": ["berkshire_1985"], "pages": [5, 6, 7]},
+    {"id": "n5", "q": "Why was buying Dexter Shoe one of Buffett's worst mistakes?", "persona": "buffett", "docs": ["berkshire_2000", "berkshire_2001", "berkshire_2007", "berkshire_2014", "berkshire_2016"], "pages": {"berkshire_2000": [14], "berkshire_2001": [12], "berkshire_2007": [8], "berkshire_2014": [26], "berkshire_2016": [3]}}
   ]
 }

@@ -55,7 +55,8 @@ async def main() -> None:
         hits = await rag._retrieve([item["q"]], get_persona(got), None, rag.search)
         found = [(h["chunk_id"].rsplit("-p", 1)[0], h["page"]) for h in hits]
         docs = [f for f in found if f[0] in item["docs"]]
-        page = any(p in item["pages"] for _, p in docs) if "pages" in item else None
+        pages = item.get("pages")          # a list, or one list per document
+        page = any(p in (pages.get(d, []) if isinstance(pages, dict) else pages) for d, p in docs) if pages else None
         rows.append({"id": item["id"], "routed": got, "doc_hit": bool(docs), "page_hit": page})
     routes += [(i["q"], i["persona"], pick(i["q"])) for i in data.get("routing_only", [])]
 
