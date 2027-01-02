@@ -28,6 +28,23 @@ class ChecklistRequest(BaseModel):
         return v
 
 
+class Holding(BaseModel):
+    company: str = Field(..., max_length=100)        # a name or a ticker
+    shares: Optional[float] = Field(default=None, gt=0, le=1e12, allow_inf_nan=False)
+
+    @field_validator("company")
+    @classmethod
+    def _not_blank(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("company must not be empty")
+        return v
+
+
+class PortfolioRequest(BaseModel):
+    holdings: list[Holding] = Field(..., min_length=1, max_length=15)
+
+
 class DebateRequest(BaseModel):
     topic: str = Field(..., max_length=500)
     persona_a: str

@@ -162,6 +162,26 @@ def _yahoo_years(symbol: str) -> dict[str, dict[str, float]]:
     return out
 
 
+# Some exchanges quote prices in hundredths of the currency.
+_HUNDREDTHS = {"GBp": "GBP", "GBX": "GBP", "ZAc": "ZAR", "ILA": "ILS"}
+
+
+def get_usd_rate(currency: str) -> float:
+    """What one unit of a currency is worth in US dollars."""
+    if currency in _HUNDREDTHS:
+        return get_usd_rate(_HUNDREDTHS[currency]) / 100
+    if currency == "USD":
+        return 1.0
+
+    def load() -> float:
+        per_dollar = _yahoo_info(f"USD{currency}=X").get("regularMarketPrice")
+        if not per_dollar:
+            raise MarketUnavailable(f"There is no exchange rate for '{currency}'.")
+        return 1 / per_dollar
+
+    return _cached(("usd", currency), QUOTE_TTL, load)
+
+
 def get_years(symbol: str) -> list[dict]:
     """Yearly accounts, oldest first (Yahoo has about four years). Missing figures are None."""
     symbol = symbol.strip().upper()

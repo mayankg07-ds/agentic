@@ -133,8 +133,19 @@ Steps: `search`, `market`, `opening`, `rebuttal`, `judge`.
 Errors: 400 `NO_CHECKLIST` (Marks, Dalio), `NOT_A_COMPANY` (funds) or `PERSONA_UNAVAILABLE`, 404 `SYMBOL_NOT_FOUND`, 502 `MARKET_UNAVAILABLE`.
 
 ### Portfolio (Checkpoint 7)
-- `GET/POST/DELETE /api/v1/portfolio/holdings`
-- `GET /api/v1/portfolio/thesis-check` → per-holding, per-persona verdicts
+- `POST /api/v1/portfolio` `{holdings: [{company, shares?}]}` (1 to 15; `company` is a name or ticker) →
+```jsonc
+{
+  "holdings": [{"symbol", "name", "currency", "price", "shares", "value", "weight_pct", "as_of",
+                "not_checked": null,   // why, for a fund
+                "checks": {"buffett": {"met": 2, "measured": 3, "criteria": [{"id", "title", "status", "finding"}]}}}],
+  "investors": [{"id", "name", "met", "measured"}],   // totals over all holdings
+  "failed": [{"company", "message"}],                 // not found; the others are still checked
+  "why_no_weights": null,                             // e.g. a share count is missing
+  "note": "..."
+}
+```
+No language model, and nothing is stored: the browser keeps the list. The full checklist for one cell is `POST /checklist`.
 
 ### Your documents (Checkpoint 7)
 Every request needs an `X-Session-Id` header and only sees that id's documents. Chat uses them when `session_id` is the same.

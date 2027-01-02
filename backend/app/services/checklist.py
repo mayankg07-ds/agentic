@@ -416,27 +416,32 @@ def _cite(quote: Quote) -> Optional[dict]:
     return hit
 
 
-def build(company: str, persona_id: str) -> dict:
-    """Blocks; call with asyncio.to_thread. Raises PersonaUnavailable, NoChecklist, NotACompany,
-    SymbolNotFound or MarketUnavailable."""
-    persona = get_persona(persona_id)
-    if persona.id not in CRITERIA:
-        raise NoChecklist(WHY_NOT.get(persona.id, f"There is no checklist for {persona.name} yet."))
+def is_fund(q: dict) -> bool:
+    return q["type"] not in (None, "EQUITY")
+
+
+def figures(company: str, *, dividends: bool) -> tuple[dict, list[dict]]:
+    """(live quote, yearly accounts) for a name or ticker. Accounts that can't be fetched are left empty,
+    which the criteria report as unknown. Raises SymbolNotFound or MarketUnavailable."""
     q = market.get_quote(market.resolve_symbol(company))
-    if q["type"] not in (None, "EQUITY"):
-        raise NotACompany(f"{q['name']} is a fund, and the checklist only works for companies.")
+    if is_fund(q):
+        return q, []
     try:
         years = market.get_years(q["symbol"])
     except market.MarketUnavailable:
         years = []
-    if persona.id == "graham":
+    if dividends:                        # only Graham asks for the dividend record
         try:
             q = {**q, "dividend_streak": market.get_dividend_streak(q["symbol"])}
         except market.MarketUnavailable:
             pass
+    return q, years
 
+
+def assess(persona_id: str, q: dict, years: list[dict]) -> dict:
+    """{criteria, met, measured}"""
     criteria = []
-    for c in CRITERIA[persona.id]:
+    for c in CRITERIA[persona_id]:
         source = _cite(c.quote)
         if source is None:
             continue
@@ -444,14 +449,25 @@ def build(company: str, persona_id: str) -> dict:
             if q["sector"] == "Financial Services" and not c.financials else c.check(q, years)
         criteria.append({"id": c.id, "title": c.title, "status": status, "finding": finding, "rule": c.rule,
                          "cutoff": c.cutoff, "quote": c.quote.text, "citation": source})
-    judge = [{"question": text, "quote": quote.text, "citation": source}
-             for text, quote in JUDGE[persona.id] if (source := _cite(quote))]
+    return {"criteria": criteria, "met": sum(c["status"] == PASS for c in criteria),
+            "measured": sum(c["status"] != UNKNOWN for c in criteria)}
+
+
+def build(company: str, persona_id: str) -> dict:
+    """Blocks; call with asyncio.to_thread. Raises PersonaUnavailable, NoChecklist, NotACompany,
+    SymbolNotFound or MarketUnavailable."""
+    persona = get_persona(persona_id)
+    if persona.id not in CRITERIA:
+        raise NoChecklist(WHY_NOT.get(persona.id, f"There is no checklist for {persona.name} yet."))
+    q, years = figures(company, dividends=persona.id == "graham")
+    if is_fund(q):
+        raise NotACompany(f"{q['name']} is a fund, and the checklist only works for companies.")
     return {
         "persona": persona.id, "persona_name": persona.name,
         "symbol": q["symbol"], "name": q["name"], "currency": q["currency"], "price": q["price"],
         "pe": q["pe"], "as_of": q["as_of"], "source": q["source"],
-        "met": sum(c["status"] == PASS for c in criteria),
-        "measured": sum(c["status"] != UNKNOWN for c in criteria),
-        "criteria": criteria, "judge": judge, "years": years,
-        "financial_currency": q["financial_currency"], "note": NOTE,
+        **assess(persona.id, q, years),
+        "judge": [{"question": text, "quote": quote.text, "citation": source}
+                  for text, quote in JUDGE[persona.id] if (source := _cite(quote))],
+        "years": years, "financial_currency": q["financial_currency"], "note": NOTE,
     }

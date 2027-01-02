@@ -11,7 +11,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import get_settings
-from app.routers import chat, checklist, compare, conversations, debate, documents, health, market, personas
+from app.routers import chat, checklist, compare, conversations, debate, documents, health, market, personas, portfolio
 
 settings = get_settings()
 
@@ -59,6 +59,7 @@ app.include_router(checklist.router, prefix="/api/v1")   # Checkpoint 7
 app.include_router(compare.router, prefix="/api/v1")  # Checkpoint 7
 app.include_router(conversations.router, prefix="/api/v1")  # Checkpoint 7
 app.include_router(documents.router, prefix="/api/v1")  # Checkpoint 7
+app.include_router(portfolio.router, prefix="/api/v1")  # Checkpoint 7
 
 
 @app.get("/")
