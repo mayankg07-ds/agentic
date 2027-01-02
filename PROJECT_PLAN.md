@@ -38,6 +38,7 @@ Don't build everything at once. Tag each feature and protect the core.
 **Exit criterion:** a raw similarity query returns sensible passages (LLM not involved yet).
 
 - [x] Free corpus: `python ingestion/download_corpus.py` (letters, memos, MIT + NYU notes)
+- [x] All 48 Buffett letters, 1977–2024 (30 added). The 2025 letter is by his successor, so it is left out
 - [ ] Books obtained by hand (see "Books to obtain"): local/demo only, never committed
 - [x] PyMuPDF parser extracting text **+ page numbers** (incl. table detection → `[TABLE]` chunks)
 - [x] Chunking (recursive/semantic, ~350 tokens / 1500 chars, ~15% overlap)
@@ -82,6 +83,10 @@ Don't build everything at once. Tag each feature and protect the core.
       25/32 → 28/32, held out 13/16 → 14/16, now across five investors
 - [x] Eval questions for Graham's and Marks's books. All book questions: right investor 21/22, right
       document 21/22, right page 19/20; the main set did not change (28/32, 17/22, 12/15)
+- [x] After adding the 30 letters: book questions 26/27, 26/27, 24/25 (five new ones, all found); held-out
+      routing still 14/16; main set down by one each (27/32, 16/22, 11/15). One miss now finds Buffett's 1994
+      letter on intrinsic value instead of the owner's manual; the other sends a question about replacing a
+      CEO to Buffett, not Ackman. The 52-question benchmark has not been rerun since
 - [x] Both books are commentary editions, so other people's text is removed from the app's copy and
       checked: none of Graham's or Marks's own text lost on the pages kept
 - [ ] Graham's appendixes are left out; "The New Speculation in Common Stocks" is his and could be added
@@ -149,7 +154,10 @@ Don't build everything at once. Tag each feature and protect the core.
       company's figures. Buffett, Lynch and Ackman; no language model, so results are repeatable
 - [x] Says whether each cutoff is the book's or ours, and lists what numbers can't settle
 - [x] Graham's checklist: six of his seven defensive tests, all with his own cutoffs
-- [ ] **Compare investors:** one question, three cited answers side by side
+- [x] **Compare investors:** one question, two or three cited answers side by side, then a neutral summary
+      (about 12–40 s). Everyone is judged on the same live figures
+- [ ] The support score can miss a summary that credits a point to the wrong investor. The instructions
+      now prevent the case found (3 of 3 wrong before, 0 of 3 after), but the checker itself should catch it
 - [ ] **Document Ingestion UI:** user uploads a PDF → auto chunk + embed + queryable in same session
 - [x] **Chat history** in MongoDB: past chats can be reopened, continued or deleted. No accounts; each
       browser sees only its own. Book passages are not stored, and chat still works if MongoDB is down
@@ -218,7 +226,7 @@ Then run `python ingestion/ingest_corpus.py <name without .pdf>`.
 - **Dev:** any 8–16GB RAM laptop (ChromaDB + local embeddings run on CPU).
 
 ### Data / copyright (important)
-- **Free & publishable:** Berkshire letters 1977–2023, Dalio *Principles* (free PDF),
+- **Free & publishable:** Berkshire letters 1977–2024, Dalio *Principles* (free PDF),
   SEC EDGAR filings, public investor letters/essays, FRED macro data.
 - **Copyrighted — local/demo only, cite in report, don't redistribute:** *Intelligent Investor*,
   *One Up on Wall Street*, *Security Analysis*, *Common Stocks and Uncommon Profits*.

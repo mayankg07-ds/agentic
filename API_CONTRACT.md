@@ -67,6 +67,23 @@ Errors: 404 `NOT_FOUND` (also for someone else's chat), 503 `HISTORY_UNAVAILABLE
   Missing figures are `null`. 404 `SYMBOL_NOT_FOUND`, 502 `MARKET_UNAVAILABLE`
 - `GET /api/v1/market/macro` → `{source, indicators: {id: {label, value, date}}}` (only the 10-year yield without `FRED_API_KEY`)
 
+### Compare (Checkpoint 7)
+`POST /api/v1/compare`
+```json
+// request: two or three different investors
+{ "question": "Is Coca-Cola attractive at today's price?", "personas": ["buffett", "graham", "lynch"] }
+// response.data
+{
+  "question": "...",
+  "answers": [{ "persona": "buffett", "persona_name": "Warren Buffett", "answer": "...", "citations": [...],
+                "refused": false, "warnings": [], "faithfulness": 1.0, "unsupported": [] }],   // in the order asked
+  "summary": { "answer": "...", "faithfulness": 1.0, "unsupported": [] },   // null if fewer than two could answer
+  "trace": [...]
+}
+```
+`POST /api/v1/compare/stream` — NDJSON like `/chat/stream`, plus `{ "type": "answer", "data": {...} }` as each is ready.
+Errors: 400 `SAME_PERSONA`, 400 `PERSONA_UNAVAILABLE`.
+
 ### Debate (Checkpoint 7)
 `POST /api/v1/debate`
 ```json

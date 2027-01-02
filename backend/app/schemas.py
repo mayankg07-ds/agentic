@@ -42,6 +42,19 @@ class DebateRequest(BaseModel):
         return v
 
 
+class CompareRequest(BaseModel):
+    question: str = Field(..., max_length=500)
+    personas: list[str] = Field(..., min_length=2, max_length=3)
+
+    @field_validator("question")
+    @classmethod
+    def _not_blank(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("question must not be empty")
+        return v
+
+
 class ChatRequest(BaseModel):
     query: str = Field(..., max_length=2000)
     persona: str = "auto"                    # "auto" or an id from GET /personas

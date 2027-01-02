@@ -102,16 +102,13 @@ async def prepare_node(s: State) -> dict:
     return {"own": {"a": own_a, "b": own_b}, "live": live, "notes": notes, "trace": steps}
 
 
-async def _speak(s: State, side: str, round_: str, own: dict[str, dict], rules: str, against: str = "") -> dict:
-    """One checked turn, rewritten once if the checks find problems and the rewrite is better."""
-    me, other, llm = s[side], s[_other(side)], agent._llm()
-    who = {"side": side, "round": round_, "persona": me.id, "persona_name": me.name}
-    hits = s["live"] + rag.combine(own, [])
-    question = s["topic"] + (f"\n\n<other_side>\n{against}\n</other_side>" if against else "")
-    rules = rules.format(name=me.name, other=other.name, words=MAX_WORDS)
-    # What the other side said counts as known, or reporting it would look made up.
-    known = hits + ([{"book": f"The case made from {other.name}'s texts", "author": "the other side",
-                      "passage": against}] if against else [])
+async def checked_answer(question: str, me: Persona, own: dict[str, dict], live: list[dict], notes: list[str],
+                         rules: str, heard: Optional[list[dict]] = None) -> dict:
+    """One short answer from one investor's own texts, rewritten once if the checks find problems and
+    the rewrite is better. `heard` is what others said: reporting it is not inventing it."""
+    llm = agent._llm()
+    hits = live + rag.combine(own, [])
+    known = hits + (heard or [])
 
     async def check(raw: str) -> dict:
         r = {**rag.finish(soften(raw), hits, question), "faithfulness": None, "unsupported": []}
@@ -121,22 +118,32 @@ async def _speak(s: State, side: str, round_: str, own: dict[str, dict], rules: 
         return r
 
     if not own:
-        return {**who, **await check(rag.REFUSAL_TAG)}
-    raw = await rag.generate(question, me, hits, llm, notes=s["notes"], rules=rules)
+        return await check(rag.REFUSAL_TAG)
+    raw = await rag.generate(question, me, hits, llm, notes=notes, rules=rules)
     turn = await check(raw)
     flaws = agent.problems(turn)
-    if turn["refused"] and s["live"] and rag.evidence_for(hits) == "strong":
+    if turn["refused"] and live and rag.evidence_for(hits) == "strong":
         flaws = ["It declined to answer, but the sources hold both current figures and the standards "
                  "to judge them by. Apply those standards to the figures."]
     if flaws:
         try:
-            new = await check(await rag.generate(question, me, hits, llm, notes=s["notes"], rules=rules,
+            new = await check(await rag.generate(question, me, hits, llm, notes=notes, rules=rules,
                                                  draft=raw, problems=flaws))
             sound = not new["refused"] and (new["faithfulness"] or 0) >= MIN_SUPPORT
             turn = new if (sound if turn["refused"] else agent.better(new, turn)) else turn
         except rag.LLMFailed:         # keep the draft; its problems stay visible
             pass
-    return {**who, **turn}
+    return turn
+
+
+async def _speak(s: State, side: str, round_: str, own: dict[str, dict], rules: str, against: str = "") -> dict:
+    me, other = s[side], s[_other(side)]
+    question = s["topic"] + (f"\n\n<other_side>\n{against}\n</other_side>" if against else "")
+    heard = [{"book": f"The case made from {other.name}'s texts", "author": "the other side",
+              "passage": against}] if against else []
+    turn = await checked_answer(question, me, own, s["live"], s["notes"],
+                                rules.format(name=me.name, other=other.name, words=MAX_WORDS), heard)
+    return {"side": side, "round": round_, "persona": me.id, "persona_name": me.name, **turn}
 
 
 def _open(side: str):
@@ -165,15 +172,16 @@ def after_openings(s: State) -> list[str] | str:
     return ["rebut_a", "rebut_b"] if silent == 0 else "judge" if silent == 1 else END
 
 
-async def judge_node(s: State) -> dict:
-    llm, turns = agent._llm(), ordered(s["turns"])
-    said = [{"book": f"{t['persona_name']}, {t['round']}", "author": "debate transcript",
-             "passage": "Had nothing to say: " * t["refused"] + faithfulness.plain(t["answer"])} for t in turns]
+async def sum_up(question: str, turns: list[tuple[str, dict]], prompt: str) -> dict:
+    """A neutral summary of labelled answers, checked against those answers and nothing else."""
+    llm = agent._llm()
+    said = [{"book": label, "author": "transcript",
+             "passage": "Had nothing to say: " * t["refused"] + faithfulness.plain(t["answer"])} for label, t in turns]
     transcript = "\n\n".join(f"## {x['book']}\n{x['passage']}" for x in said)
     try:
         r = await llm.chat(
-            [ChatMessage("system", JUDGE.format(a=s["a"].name, b=s["b"].name)),
-             ChatMessage("user", f"<transcript>\n{transcript}\n</transcript>\n\nQuestion: {s['topic']}")],
+            [ChatMessage("system", prompt),
+             ChatMessage("user", f"<transcript>\n{transcript}\n</transcript>\n\nQuestion: {question}")],
             max_tokens=900, temperature=0.1, thinking=False)
     except Exception as e:
         raise rag.LLMFailed(str(e)) from e
@@ -181,8 +189,12 @@ async def judge_node(s: State) -> dict:
     if not text:
         raise rag.LLMFailed("the model returned an empty summary")
     v = await faithfulness.judge(text, said, llm)
-    return {"verdict": {"answer": text, "faithfulness": v["score"] if v else None,
-                        "unsupported": v["unsupported"] if v else []},
+    return {"answer": text, "faithfulness": v["score"] if v else None, "unsupported": v["unsupported"] if v else []}
+
+
+async def judge_node(s: State) -> dict:
+    turns = [(f"{t['persona_name']}, {t['round']}", t) for t in ordered(s["turns"])]
+    return {"verdict": await sum_up(s["topic"], turns, JUDGE.format(a=s["a"].name, b=s["b"].name)),
             "trace": agent._step("judge", "Neutral summary written")}
 
 

@@ -16,6 +16,7 @@ function Steps({ steps, next }) {
 // What the agent is doing after each finished step.
 const NEXT = {
   undefined: 'Choosing an investor…',
+  understand: 'Choosing an investor…',
   route: 'Planning the research…',
   plan: 'Searching…',
   search: 'Writing the answer…',

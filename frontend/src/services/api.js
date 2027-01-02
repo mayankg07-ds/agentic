@@ -87,6 +87,12 @@ export const getConversations = (sessionId) => conversations('get', sessionId)
 export const getConversation = (sessionId, id) => conversations('get', sessionId, id)
 export const deleteConversation = (sessionId, id) => conversations('delete', sessionId, id)
 
+// Calls onAnswer with each investor's answer as soon as it is ready.
+export const streamCompare = (question, personas, { onStep, onAnswer }) =>
+  streamPost('/api/v1/compare/stream', { question, personas }, 150000, (e) =>
+    e.type === 'answer' ? onAnswer(e.data) : onStep(e),
+  )
+
 // --- Personas (Checkpoint 4) ---
 export const getPersonas = () => api.get('/api/v1/personas').then((r) => r.data.data)
 

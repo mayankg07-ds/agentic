@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react'
 import { getComponentHealth } from './services/api'
 import Chat from './components/Chat'
 import Checklist from './components/Checklist'
+import Compare from './components/Compare'
 import Debate from './components/Debate'
 
 const TABS = [
   ['ask', 'Ask', Chat],
+  ['compare', 'Compare', Compare],
   ['debate', 'Debate', Debate],
   ['checklist', 'Checklist', Checklist],
 ]
@@ -30,7 +32,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
-      <div className="mx-auto flex min-h-screen max-w-3xl flex-col px-4">
+      <div className={`mx-auto flex min-h-screen flex-col px-4 ${tab === 'compare' ? 'max-w-6xl' : 'max-w-3xl'}`}>
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 py-4">
           <h1 className="text-xl font-bold tracking-tight">
             Oracle <span className="text-emerald-400">Finance</span>
@@ -46,7 +48,7 @@ export default function App() {
             )}
           </div>
         </header>
-        <nav className="flex gap-1 pt-3" aria-label="Mode">
+        <nav className="flex flex-wrap gap-1 pt-3" aria-label="Mode">
           {TABS.map(([id, label]) => (
             <button
               key={id}
@@ -61,7 +63,7 @@ export default function App() {
             </button>
           ))}
         </nav>
-        {/* Both stay mounted, so switching tabs never loses a conversation. */}
+        {/* All stay mounted, so switching tabs never loses a conversation. */}
         {TABS.map(([id, , View]) => (
           <main key={id} hidden={tab !== id} className={tab === id ? 'flex flex-1 flex-col pt-4' : ''}>
             <View />

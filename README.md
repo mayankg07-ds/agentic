@@ -11,6 +11,7 @@ For education, not financial advice.
 - **LLM:** NVIDIA NIM — Nemotron (OpenAI-compatible API)
 - **Embeddings:** sentence-transformers (local, free)
 - **Frontend:** React (Vite) + TailwindCSS + Axios
+- **Compare:** one question, two or three investors' cited answers side by side, with a neutral summary
 - **Debate Mode:** two investors argue a question from their own writings, then a neutral judge sums up
 - **Buy checklist:** an investor's own criteria, quoted and cited, checked against a company's accounts by plain arithmetic
 - **Chat history:** past chats in MongoDB, with follow-up questions ("what about Apple?")
