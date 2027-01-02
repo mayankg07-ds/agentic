@@ -37,6 +37,7 @@ On failure: `{ "success": false, "data": null, "error": {"code": "...", "message
   "trace": [{ "step": "route", "text": "..." }],
   "faithfulness": 0.92,       // share of sentences the sources support (LLM-judged); null if refused or the check failed
   "unsupported": [{ "text": "It dominates its market.", "reason": "market position is not stated" }],
+  "from_document": false,      // true if the question was only about the user's own document
   "question": null,            // for a follow-up: the complete question it was understood as
   "conversation_id": "..."     // null if it was not saved (no session_id, or MongoDB is down)
 }
@@ -48,7 +49,7 @@ On failure: `{ "success": false, "data": null, "error": {"code": "...", "message
 { "type": "result", "data": { /* same as /chat */ } }
 { "type": "error", "error": { "code": "...", "message": "..." } }   // instead of a result
 ```
-Steps: `understand` (follow-ups only), `route`, `plan`, `search`, `market`, `write`, `check`, `revise`.
+Steps: `understand` (follow-ups only), `route`, `plan`, `search`, `document`, `market`, `write`, `check`, `revise`.
 
 ### Past chats (Checkpoint 7)
 Every request needs an `X-Session-Id` header (the browser's anonymous id) and only sees that id's chats.
@@ -135,8 +136,13 @@ Errors: 400 `NO_CHECKLIST` (Marks, Dalio), `NOT_A_COMPANY` (funds) or `PERSONA_U
 - `GET/POST/DELETE /api/v1/portfolio/holdings`
 - `GET /api/v1/portfolio/thesis-check` → per-holding, per-persona verdicts
 
-### Ingestion (Checkpoint 7)
-- `POST /api/v1/ingest/upload` (multipart PDF) → `{doc_id, chunks_indexed}`
+### Your documents (Checkpoint 7)
+Every request needs an `X-Session-Id` header and only sees that id's documents. Chat uses them when `session_id` is the same.
+- `GET /api/v1/documents` → `[{doc_id, title, pages}]`
+- `POST /api/v1/documents` (multipart, one PDF in `file`) → `{doc_id, title, pages, warnings[]}`
+- `DELETE /api/v1/documents/{doc_id}` → `true`
+
+Errors: 400 `NOT_A_PDF`, `UNREADABLE_PDF` (password), 413 `TOO_LARGE`, 422 `NO_TEXT` (scanned), 409 `TOO_MANY_DOCUMENTS`, 404 `NOT_FOUND`.
 
 ## Citation object (canonical)
 ```json

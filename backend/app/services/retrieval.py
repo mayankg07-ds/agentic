@@ -1,4 +1,4 @@
-"""Hybrid retrieval over the shared corpus and (optionally) a user's uploads.
+"""Hybrid retrieval over the shared corpus (`search`) or one user's uploads (`search_uploads`).
 
 Pipeline (no LLM involved):
   1. dense   — embedding similarity from ChromaDB            (meaning)
@@ -78,9 +78,9 @@ class _BM25:
 _index_cache: dict[str, dict] = {}
 
 
-def clear_index_cache() -> None:
-    """Call after (re)ingesting so the keyword index is rebuilt."""
-    _index_cache.clear()
+def clear_index_cache(name: str) -> None:
+    """Call after changing a collection, so its keyword index is rebuilt."""
+    _index_cache.pop(name, None)
 
 
 def _index(col) -> dict:
@@ -109,6 +109,15 @@ def indexed_books() -> dict[str, list[str]]:
     return {tag: sorted(titles) for tag, titles in books.items()}
 
 
+def openings(owner: str) -> list[dict]:
+    """The start of each of this owner's documents: what it is, whose it is, and what it is about."""
+    idx, first = _index(get_user_collection()), {}
+    for cid, doc, m in sorted(zip(idx["ids"], idx["docs"], idx["metas"]), key=lambda x: x[0]):
+        if m["owner"] == owner:
+            first.setdefault(m["doc_id"], _hit(cid, doc, m))
+    return list(first.values())
+
+
 def _plain(text: str) -> str:
     """Same words, whatever the spacing and quote marks."""
     return " ".join(re.sub(r"[“”\"]", '"', re.sub(r"[‘’]", "'", text)).lower().split())
@@ -124,12 +133,23 @@ def find_quote(doc_id: str, page: int, quote: str) -> Optional[dict]:
     return None
 
 
-def passages(chunk_ids: list[str]) -> dict[str, str]:
-    """The text of these chunks in the shared corpus; unknown ids are left out."""
+def passages(chunk_ids: list[str], owner: str) -> dict[str, str]:
+    """The text of these chunks, from the shared corpus or this owner's uploads; unknown ids are left out."""
     if not chunk_ids:
         return {}
-    got = get_collection().get(ids=list(dict.fromkeys(chunk_ids)), include=["documents"])
-    return dict(zip(got["ids"], got["documents"]))
+    ids = list(dict.fromkeys(chunk_ids))
+    shared = get_collection().get(ids=ids, include=["documents"])
+    mine = get_user_collection().get(ids=ids, where={"owner": owner}, include=["documents"])
+    return {i: text for got in (mine, shared) for i, text in zip(got["ids"], got["documents"])}
+
+
+def documents(owner: str) -> list[dict]:
+    """This owner's uploads: {"doc_id", "title", "pages"}."""
+    found: dict[str, dict] = {}
+    for m in _index(get_user_collection())["metas"]:
+        if m["owner"] == owner:
+            found.setdefault(m["doc_id"], {"doc_id": m["doc_id"], "title": m["book"], "pages": m["doc_pages"]})
+    return sorted(found.values(), key=lambda d: d["title"].lower())
 
 
 def _match(meta: dict, where: Optional[dict]) -> bool:
@@ -223,27 +243,31 @@ def search(
     *,
     k: int = 5,
     persona_tag: Optional[str] = None,   # restrict shared corpus to one persona's texts
-    owner: Optional[str] = None,         # include this session's uploaded docs
     rerank: Optional[bool] = None,       # default: settings.rerank_enabled
     embedder: Optional[Embedder] = None,
     reranker: Optional[Reranker] = None,
-    global_col=None,
-    user_col=None,
 ) -> list[dict]:
-    """Top-k passages, best first. `score` is the final relevance in 0..1
-    (reranker probability, or normalised fusion score when reranking is off).
-    Shared corpus is persona-filtered; uploads are filtered by owner so one
-    user's documents never appear for another."""
+    """Top-k passages from the shared corpus, best first. `score` is the final relevance in 0..1
+    (reranker probability, or normalised fusion score when reranking is off)."""
+    return _search(get_collection(), {"persona_tag": persona_tag} if persona_tag else None,
+                   query, k, rerank, embedder, reranker)
+
+
+def search_uploads(
+    query: str, owner: str, *, k: int = 5, rerank: Optional[bool] = None,
+    embedder: Optional[Embedder] = None, reranker: Optional[Reranker] = None,
+) -> list[dict]:
+    """Like `search`, over this owner's uploads only: nobody else's documents can appear."""
+    return _search(get_user_collection(), {"owner": owner}, query, k, rerank, embedder, reranker)
+
+
+def _search(col, where: Optional[dict], query: str, k: int, rerank: Optional[bool],
+            embedder: Optional[Embedder], reranker: Optional[Reranker]) -> list[dict]:
     s = get_settings()
     n = max(s.retrieve_candidates, k)
     vec = (embedder or get_embedder())([s.embedding_query_prefix + query])[0]
 
-    pool = _candidates(
-        global_col or get_collection(), query, vec, n,
-        {"persona_tag": persona_tag} if persona_tag else None,
-    )
-    if owner:
-        pool += _candidates(user_col or get_user_collection(), query, vec, n, {"owner": owner})
+    pool = _candidates(col, query, vec, n, where)
     pool.sort(key=lambda h: h["rrf"], reverse=True)
     pool = pool[:n]
     if not pool:

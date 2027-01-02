@@ -52,7 +52,7 @@ async def main() -> None:
             routes.append((item["q"], item["persona"], got))
         if item.get("refuse"):
             continue
-        hits = await rag._retrieve([item["q"]], get_persona(got), None, rag.search)
+        hits = await rag._retrieve([item["q"]], get_persona(got), rag.search)
         found = [(h["chunk_id"].rsplit("-p", 1)[0], h["page"]) for h in hits]
         docs = [f for f in found if f[0] in item["docs"]]
         pages = item.get("pages")          # a list, or one list per document

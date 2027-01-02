@@ -20,6 +20,7 @@ const NEXT = {
   route: 'Planning the research…',
   plan: 'Searching…',
   search: 'Writing the answer…',
+  document: 'Writing the answer…',
   market: 'Writing the answer…',
   write: 'Checking the answer…',
   check: 'Finishing…',

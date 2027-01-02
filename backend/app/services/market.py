@@ -7,6 +7,7 @@ All functions block; call them with asyncio.to_thread from async code.
 from __future__ import annotations
 
 import logging
+import re
 import threading
 import time
 from datetime import datetime, timezone
@@ -73,7 +74,8 @@ def _yahoo_search(name: str) -> list[dict]:
 
 def resolve_symbol(name: str) -> str:
     """Company name or ticker -> ticker. Yahoo lists the main listing first."""
-    name = name.strip()
+    # Share classes: Yahoo says BRK-B, and BRK.B finds unrelated companies.
+    name = re.sub(r"^([A-Za-z]{1,5})[./]([ABCabc])$", r"\1-\2", name.strip())
 
     def load() -> str:
         found = [q["symbol"] for q in _yahoo_search(name) if q.get("quoteType") in TRADEABLE]

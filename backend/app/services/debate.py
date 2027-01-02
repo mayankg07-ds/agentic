@@ -93,7 +93,7 @@ async def prepare_node(s: State) -> dict:
     plans = await asyncio.gather(*(agent.plan_node({"query": s["topic"], "persona": s[x]}) for x in "ab"))
     companies = list(dict.fromkeys(c for p in plans for c in p["companies"]))[: agent.MAX_COMPANIES]
     own_a, own_b, (live, notes, texts) = await asyncio.gather(
-        *(rag.search_own(p["queries"], s[x], None, rag.search) for x, p in zip("ab", plans)),
+        *(rag.search_own(p["queries"], s[x], rag.search) for x, p in zip("ab", plans)),
         agent.fetch_live(companies, any(p["macro"] for p in plans)),
     )
     steps = agent._step("search", f"Searched {s['a'].name}'s and {s['b'].name}'s own texts")
@@ -157,7 +157,7 @@ def _open(side: str):
 def _rebut(side: str):
     async def node(s: State) -> dict:
         against = faithfulness.plain(_opening(s, _other(side))["answer"])
-        found = await rag.search_own([against[:400]], s[side], None, rag.search)
+        found = await rag.search_own([against[:400]], s[side], rag.search)
         t = await _speak(s, side, "rebuttal", rag.merge_hits(s["own"][side], found), REBUTTAL, against)
         return {"turns": [t], "trace": agent._step("rebuttal", f"Rebuttal from {t['persona_name']}")}
     return node

@@ -77,7 +77,7 @@ def db(monkeypatch):
     monkeypatch.setattr(history, "get_db", lambda: {"conversations": col})
     monkeypatch.setattr(history, "_down_until", 0.0)
     monkeypatch.setattr(history, "_indexed", False)
-    monkeypatch.setattr(history, "passages", lambda ids: {i: f"text of {i}" for i in ids if i != "gone"})
+    monkeypatch.setattr(history, "passages", lambda ids, owner: {i: f"text of {i}" for i in ids if i != "gone"})
     return col
 
 
@@ -105,10 +105,11 @@ def test_save_then_open(db):
     assert chats[0]["updated_at"].endswith("+00:00")
 
 
-def test_book_text_is_never_stored_but_live_figures_are(db):
-    run(history.save(ME, None, "q", data(citations=[cite(), cite("live:KO", "market", "P/E: 27")])))
+def test_book_and_upload_text_is_never_stored_but_live_figures_are(db):
+    run(history.save(ME, None, "q", data(citations=[
+        cite(), cite("live:KO", "market", "P/E: 27"), cite("upload-1", "upload", "My private report.")])))
     stored = json.dumps(list(db.docs.values()), default=str)
-    assert "A passage from the book." not in stored and "P/E: 27" in stored
+    assert "A passage from the book." not in stored and "My private report." not in stored and "P/E: 27" in stored
 
 
 def test_a_passage_that_left_the_library(db):
@@ -196,6 +197,7 @@ def ask(monkeypatch):
         searched.append(q)
         return [] if persona_tag == rag.REFERENCE_TAG else [hit]
     monkeypatch.setattr(rag, "search", fake_search)
+    monkeypatch.setattr(agent, "documents", lambda owner: [])
     monkeypatch.setattr(personas, "indexed_books", lambda: {"buffett": ["Letter"], "marks": ["Memo"]})
     monkeypatch.setattr("app.services.routing.search", fake_search)
     monkeypatch.setattr("app.services.routing.get_embedder", lambda: lambda texts: [[1.0, 0.0] for _ in texts])

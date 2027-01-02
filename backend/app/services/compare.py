@@ -44,7 +44,7 @@ async def stream(question: str, persona_ids: list[str]) -> AsyncIterator[dict]:
     plans = await asyncio.gather(*(agent.plan_node({"query": question, "persona": p}) for p in people))
     companies = list(dict.fromkeys(c for p in plans for c in p["companies"]))[: agent.MAX_COMPANIES]
     *owns, (live, notes, texts) = await asyncio.gather(
-        *(rag.search_own(plan["queries"], p, None, rag.search) for p, plan in zip(people, plans)),
+        *(rag.search_own(plan["queries"], p, rag.search) for p, plan in zip(people, plans)),
         agent.fetch_live(companies, any(p["macro"] for p in plans)))
     yield step("search", f"Searched the texts of {_names(people)}, each on their own")
     for text in texts:

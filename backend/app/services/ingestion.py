@@ -366,8 +366,14 @@ def _join_block(lines: list[str]) -> str:
 def parse_pdf(
     path: Path, *, include_tables: bool = True, max_pages: Optional[int] = None
 ) -> list[PageContent]:
-    doc = pymupdf.open(path)
     try:
+        # From memory: on Windows a damaged file opened by path stays locked and can't be deleted.
+        doc = pymupdf.open(stream=path.read_bytes(), filetype="pdf")
+    except Exception as e:
+        raise NotAPDFError("This PDF is damaged and can't be opened.") from e
+    try:
+        if doc.needs_pass:
+            raise IngestError("This PDF is password-protected. Remove the password and try again.")
         n = doc.page_count
         if max_pages is not None and n > max_pages:
             raise TooLargeError(f"PDF has {n} pages; the limit is {max_pages}.")
@@ -541,6 +547,12 @@ class IngestResult:
     warnings: list[str] = field(default_factory=list)
 
 
+def upload_id(owner: str, raw: bytes) -> str:
+    """The same file from the same person is the same document. Hashed, because ids are shown in
+    citations and the owner's id is what protects their documents."""
+    return "upload-" + hashlib.sha256(owner.encode() + b"\0" + raw).hexdigest()[:20]
+
+
 def ingest_pdf(
     path: str | Path,
     *,
@@ -577,13 +589,12 @@ def ingest_pdf(
         doc_id = doc_id or path.stem.lower()
         owner = ""
     else:
-        digest = hashlib.sha1(raw).hexdigest()[:8]
         meta = {
             "book": title or path.stem.replace("_", " ").strip() or "Uploaded document",
             "author": author or "User upload",
             "persona_tag": persona_tag or "user_upload",
         }
-        doc_id = doc_id or f"{owner}-{digest}"
+        doc_id = doc_id or upload_id(owner, raw)
     if title and scope == "global":
         meta["book"] = title
     if author and scope == "global":
@@ -633,6 +644,7 @@ def ingest_pdf(
                     "scope": scope,
                     "owner": owner or "",
                     "source_file": path.name,
+                    **({"doc_pages": len(pages)} if scope == "user" else {}),
                 }
                 for c in batch
             ],
@@ -640,7 +652,7 @@ def ingest_pdf(
     try:                                   # keep the keyword index in sync
         from app.services.retrieval import clear_index_cache
 
-        clear_index_cache()
+        clear_index_cache(col.name)
     except Exception:
         pass
     return IngestResult(

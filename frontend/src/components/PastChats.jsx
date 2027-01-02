@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { deleteConversation, getConversations } from '../services/api'
+import { BUTTON } from '../lib/styles'
 
 const when = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
-const BUTTON =
-  'rounded-lg border border-slate-800 px-3 py-1.5 text-xs text-slate-300 hover:border-emerald-500/50 disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400'
 
+
+// `children` are further buttons for the same row.
 // New chat, plus a list of earlier chats that is loaded each time it is opened.
-export default function PastChats({ sessionId, currentId, canStart, disabled, onNew, onOpen }) {
+export default function PastChats({ sessionId, currentId, canStart, disabled, onNew, onOpen, children }) {
   const [open, setOpen] = useState(false)
   const [chats, setChats] = useState(null)
   const [error, setError] = useState('')
@@ -46,7 +47,7 @@ export default function PastChats({ sessionId, currentId, canStart, disabled, on
 
   return (
     <div className="pt-3">
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {canStart && (
           <button type="button" className={BUTTON} disabled={disabled} onClick={onNew}>
             New chat
@@ -55,6 +56,7 @@ export default function PastChats({ sessionId, currentId, canStart, disabled, on
         <button type="button" className={BUTTON} disabled={disabled} aria-expanded={open} onClick={toggle}>
           Past chats
         </button>
+        {children}
       </div>
       {open && (
         <div className="mt-2 rounded-lg border border-slate-800 bg-slate-900/50 p-2 text-sm">

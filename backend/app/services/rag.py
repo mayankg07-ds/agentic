@@ -9,11 +9,12 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+import unicodedata
 from typing import Callable, Optional
 
 from app.core.llm import ChatMessage, get_llm_client
 from app.services.personas import Persona
-from app.services.retrieval import search
+from app.services.retrieval import search, search_uploads
 
 log = logging.getLogger(__name__)
 
@@ -26,6 +27,9 @@ MIN_QUOTE_WORDS = 6
 REFERENCE_TAG = "reference"   # shared textbook layer (MIT, Damodaran)
 REFERENCE_CHUNKS = 2          # at most this many of the CONTEXT_CHUNKS
 REFERENCE_MIN_SCORE = 0.3     # below this, textbook passages only add noise
+UPLOAD_PER_SEARCH = 2         # passages from the user's own documents, on top of CONTEXT_CHUNKS
+UPLOAD_ONLY_PER_SEARCH = 5    # when they are the only source, there is room for more
+UPLOAD_MIN_SCORE = 0.3        # for the question as typed, when no search was planned
 ANSWER_MAX_TOKENS = 4000     # includes hidden reasoning, if ANSWER_THINKING is on
 ANSWER_THINKING = False      # reasoning took ~30 s per answer instead of ~5 s, with no visible gain
 
@@ -142,10 +146,20 @@ def _numbers(text: str) -> list[tuple[str, float, int]]:
     return out
 
 
+_FRACTION = re.compile(r"(\d*)(?:(\d)⁄([2-9])(?!\d)|([¼½¾⅐-⅞]))")
+
+
+def _fractions(text: str) -> list[float]:
+    """Printed fractions as decimals. PDFs run them together: "11⁄2 times" is 1½ times, or 1.5."""
+    return [int(whole or 0) + (int(a) / int(b) if a else unicodedata.numeric(sign))
+            for whole, a, b, sign in _FRACTION.findall(text)]
+
+
 def check_numbers(answer: str, hits: list[dict], query: str = "") -> list[str]:
     """Warn about figures that appear in no source. Rounding is fine (37.56 -> 37.6);
     small whole numbers are skipped because they are usually just counting."""
-    known = [v for _, v, _ in _numbers(" ".join([query, *(f"{h['book']} {h['passage']}" for h in hits)]))]
+    text = " ".join([query, *(f"{h['book']} {h['passage']}" for h in hits)])
+    known = [v for _, v, _ in _numbers(text)] + _fractions(text)
     missing = []
     for raw, v, d in _numbers(re.sub(r"\[\d+\]", "", answer)):
         if d == 0 and v <= 10:
@@ -235,13 +249,12 @@ def merge_hits(a: dict[str, dict], b: dict[str, dict]) -> dict[str, dict]:
     return out
 
 
-async def search_own(queries: list[str], persona: Persona, owner: Optional[str],
-                     search_fn: Callable) -> dict[str, dict]:
-    """The investor's own texts plus this user's uploads, by chunk_id."""
+async def search_own(queries: list[str], persona: Persona, search_fn: Callable) -> dict[str, dict]:
+    """The investor's own texts, by chunk_id."""
     merged: dict[str, dict] = {}
     for q in queries:
         hits = await asyncio.to_thread(
-            search_fn, q, k=CONTEXT_CHUNKS, persona_tag=persona.persona_tag, owner=owner
+            search_fn, q, k=CONTEXT_CHUNKS, persona_tag=persona.persona_tag
         )
         merged = merge_hits(merged, {h["chunk_id"]: h for h in hits})
     return merged
@@ -249,9 +262,20 @@ async def search_own(queries: list[str], persona: Persona, owner: Optional[str],
 
 async def search_reference(query: str, search_fn: Callable) -> list[dict]:
     hits = await asyncio.to_thread(
-        search_fn, query, k=REFERENCE_CHUNKS, persona_tag=REFERENCE_TAG, owner=None
+        search_fn, query, k=REFERENCE_CHUNKS, persona_tag=REFERENCE_TAG
     )
     return [h for h in hits if h["score"] >= REFERENCE_MIN_SCORE]
+
+
+async def search_documents(query: str, planned: list[str], owner: str, per_search: int) -> list[dict]:
+    """Passages from the user's own documents. `planned` searches were written for these documents, so
+    their best matches are kept even with a low score: "would Buffett like this company?" looks nothing
+    like the page that answers it."""
+    found: dict[str, dict] = {}
+    for q, least in [*((p, 0.0) for p in planned), (query, UPLOAD_MIN_SCORE)]:
+        hits = await asyncio.to_thread(search_uploads, q, owner, k=per_search)
+        found = merge_hits(found, {h["chunk_id"]: h for h in hits if h["score"] >= least})
+    return list(found.values())
 
 
 def combine(own: dict[str, dict], reference: list[dict]) -> list[dict]:
@@ -263,9 +287,8 @@ def combine(own: dict[str, dict], reference: list[dict]) -> list[dict]:
     return sorted(hits, key=lambda h: h["score"], reverse=True)
 
 
-async def _retrieve(queries: list[str], persona: Persona, owner: Optional[str],
-                    search_fn: Callable) -> list[dict]:
-    own = await search_own(queries, persona, owner, search_fn)
+async def _retrieve(queries: list[str], persona: Persona, search_fn: Callable) -> list[dict]:
+    own = await search_own(queries, persona, search_fn)
     return combine(own, await search_reference(queries[0], search_fn))
 
 
@@ -280,7 +303,7 @@ async def generate(query: str, persona: Persona, hits: list[dict], llm, *,
                    notes: Optional[list[str]] = None, draft: Optional[str] = None,
                    problems: Optional[list[str]] = None, rules: str = "") -> str:
     """Raw model text with [S1] tags. With `draft` and `problems`, a corrected version.
-    `rules` adds to the system prompt (Debate Mode)."""
+    `rules` adds to the system prompt (debates, comparisons, uploads)."""
     user = build_user_prompt(query, hits)
     if notes:
         user += ("\n\nNote: " + ". ".join(notes) + ". Tell the reader, and do not supply "
@@ -345,8 +368,7 @@ def finish(text: str, hits: list[dict], query: str = "") -> dict:
 
 
 # --------------------------------------------------------------------------- plain pipeline
-async def answer(query: str, persona: Persona, owner: Optional[str] = None,
-                 llm=None, search_fn: Optional[Callable] = None) -> dict:
+async def answer(query: str, persona: Persona, *, llm=None, search_fn: Optional[Callable] = None) -> dict:
     """One straight pass, no agent: the baseline that eval/compare.py measures the agent against."""
     search_fn = search_fn or search
     if llm is None:
@@ -356,7 +378,7 @@ async def answer(query: str, persona: Persona, owner: Optional[str] = None,
             raise LLMUnavailable(str(e)) from e
 
     queries = [query] + await rewrite_queries(query, llm)
-    hits = await _retrieve(queries, persona, owner, search_fn)
+    hits = await _retrieve(queries, persona, search_fn)
     raw = await generate(query, persona, hits, llm) if hits else REFUSAL_TAG
     return {
         **finish(raw, hits, query), "persona": persona.id, "persona_name": persona.name,

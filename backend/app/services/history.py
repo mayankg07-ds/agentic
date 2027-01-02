@@ -3,9 +3,9 @@
 There are no accounts. Conversations belong to the anonymous id kept in the user's browser, and
 every query filters on it.
 
-Book passages are not stored, because the books stay on this machine: citations keep the chunk id,
-and the passage is looked up again when a conversation is opened. Live figures are stored, since
-they can't be looked up again.
+Passages are not stored: citations keep the chunk id, and the text is looked up again when a
+conversation is opened. So the books stay on this machine, and deleting an uploaded document
+removes its passages from past chats too. Live figures are stored, since they can't be looked up.
 
 Chat must work without MongoDB, so `recall` and `save` never raise. After a failure they give up
 at once for a minute instead of making every question wait for a timeout.
@@ -75,7 +75,7 @@ async def recall(owner: Optional[str], conversation_id: Optional[str]) -> list[d
 
 def _slim(data: dict) -> dict:
     return {**{k: v for k, v in data.items() if k not in NOT_STORED},
-            "citations": [c if c["kind"] in ("market", "upload") else {**c, "passage": None}
+            "citations": [c if c["kind"] == "market" else {**c, "passage": None}
                           for c in data["citations"]]}
 
 
@@ -125,7 +125,7 @@ async def get(owner: str, conversation_id: str) -> Optional[dict]:
     if doc is None:
         return None
     cites = [c for t in doc["turns"] for c in t["data"]["citations"] if c["passage"] is None]
-    found = await asyncio.to_thread(passages, [c["chunk_id"] for c in cites])
+    found = await asyncio.to_thread(passages, [c["chunk_id"] for c in cites], owner)
     for c in cites:
         c["passage"] = found.get(c["chunk_id"]) or "This passage is no longer in the library."
     return {"id": doc["_id"], "title": doc["title"],

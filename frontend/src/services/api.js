@@ -77,6 +77,20 @@ const readable = (e) => {
   )
 }
 
+// --- The user's own PDFs (Checkpoint 7) ---
+const documents = (method, sessionId, id = '', more = {}) =>
+  api
+    .request({ method, url: `/api/v1/documents${id && `/${id}`}`, headers: { 'X-Session-Id': sessionId }, ...more })
+    .then((r) => r.data.data)
+    .catch(readable)
+export const getDocuments = (sessionId) => documents('get', sessionId)
+export const deleteDocument = (sessionId, id) => documents('delete', sessionId, id)
+export const addDocument = (sessionId, file) => {
+  const data = new FormData()
+  data.append('file', file)
+  return documents('post', sessionId, '', { data, timeout: 300000 }) // long reports take a minute or two
+}
+
 // --- Past chats (Checkpoint 7) ---
 const conversations = (method, sessionId, id = '') =>
   api

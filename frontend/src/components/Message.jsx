@@ -26,8 +26,13 @@ export default function Message({ m }) {
     )
   }
   if (m.error) return <ErrorNote text={m.error} />
+  const own = m.data.from_document // what the user's document says, not any investor's view
   return (
-    <AnswerCard d={m.data} title={m.data.persona_name} note={ROUTED[m.data.routed_by]}>
+    <AnswerCard
+      d={m.data}
+      title={own ? 'Your document' : m.data.persona_name}
+      note={own ? undefined : ROUTED[m.data.routed_by]}
+    >
       {m.data.question && <p className="mt-3 text-xs text-slate-500">Understood as: {m.data.question}</p>}
       {m.data.conversation_id === null && (
         <p className="mt-3 text-xs text-slate-500">This answer couldn't be saved to your past chats.</p>

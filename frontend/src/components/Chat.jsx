@@ -1,10 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
-import { getConversation, getPersonas, streamChat } from '../services/api'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { getConversation, getDocuments, getPersonas, streamChat } from '../services/api'
 import { getSessionId } from '../lib/session'
+import Documents from './Documents'
 import Message from './Message'
 import PastChats from './PastChats'
 import PersonaPicker from './PersonaPicker'
 import { LiveTrace } from './Trace'
+
+const ABOUT_DOCUMENT = [
+  'How does the company in my document look by Buffett\'s standards?',
+  'How much debt is there in my document?',
+]
 
 const EXAMPLES = {
   auto: [
@@ -83,6 +89,12 @@ export default function Chat() {
     }
   }
 
+  const [documents, setDocuments] = useState([])
+  const loadDocuments = useCallback(() => getDocuments(sessionId).then(setDocuments), [sessionId])
+  useEffect(() => {
+    if (sessionId) loadDocuments().catch(() => {}) // shown when the panel is used
+  }, [sessionId, loadDocuments])
+
   const startNew = () => {
     setMessages([])
     setConversationId(null)
@@ -110,14 +122,16 @@ export default function Chat() {
           disabled={busy}
           onNew={startNew}
           onOpen={openPast}
-        />
+        >
+          <Documents sessionId={sessionId} documents={documents} reload={loadDocuments} disabled={busy} />
+        </PastChats>
       )}
       <div className="flex-1 space-y-4 pb-6 pt-4">
         {messages.length === 0 && (
           <div className="pt-2">
             <p className="mb-3 text-sm text-slate-400">Try a question:</p>
             <div className="flex flex-col gap-2">
-              {(EXAMPLES[persona] || EXAMPLES.auto).map((q) => (
+              {[...(documents.length ? ABOUT_DOCUMENT : []), ...(EXAMPLES[persona] || EXAMPLES.auto)].map((q) => (
                 <button
                   key={q}
                   type="button"

@@ -268,3 +268,22 @@ def test_http_llm_error(client, monkeypatch):
 @pytest.mark.parametrize("body", [{"query": ""}, {"query": "   "}, {}, {"query": "x" * 2001}])
 def test_http_validation(client, body):
     assert client.post("/api/v1/chat", json=body).status_code == 422
+
+
+@pytest.mark.parametrize("printed, said", [
+    ("not more than 11⁄2 times book", "1.5"), ("sold at 121⁄2", "12.5"), ("yield of 53⁄4%", "5.75"), ("8½ percent", "8.5"),
+    ("¾ of a point", "0.75")])
+def test_printed_fractions_match_decimals(printed, said):
+    assert rag.check_numbers(f"It is {said}.", [hit(1, printed)]) == []
+    assert rag.check_numbers("It is 13.5.", [hit(1, printed)])
+
+
+@pytest.mark.parametrize("typed, searched", [
+    ("BRK.A", "BRK-A"), ("brk/b", "brk-b"), ("ITC.NS", "ITC.NS"), ("VOD.L", "VOD.L"), ("Coca-Cola", "Coca-Cola")])
+def test_share_classes_use_yahoos_spelling(monkeypatch, typed, searched):
+    from app.services import market
+    asked = []
+    monkeypatch.setattr(market, "_yahoo_search", lambda n: asked.append(n) or [{"symbol": n.upper(), "quoteType": "EQUITY"}])
+    market.clear_cache()
+    assert market.resolve_symbol(typed) == searched.upper() and asked == [searched]
+    market.clear_cache()

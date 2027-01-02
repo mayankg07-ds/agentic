@@ -46,7 +46,7 @@ def _cosine(a: list[float], b: list[float]) -> float:
     return dot / norm if norm else 0.0
 
 
-def _named(query: str) -> Optional[Persona]:
+def named_in(query: str) -> Optional[Persona]:
     """The investor mentioned first in the question, available or not."""
     found = [(m.start(), p.id) for p in PERSONAS.values() if (m := re.search(p.aliases, query))]
     return PERSONAS[min(found)[1]] if found else None
@@ -58,7 +58,7 @@ def route(query: str, requested: str = "auto", *, embedder: Optional[Embedder] =
     if requested != "auto":
         return Route(get_persona(requested), "user")
 
-    named = _named(query)
+    named = named_in(query)
     if named:             # raises if their texts are missing: better than a stand-in answer
         return Route(get_persona(named.id), "name")
 

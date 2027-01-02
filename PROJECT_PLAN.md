@@ -158,7 +158,13 @@ Don't build everything at once. Tag each feature and protect the core.
       (about 12–40 s). Everyone is judged on the same live figures
 - [ ] The support score can miss a summary that credits a point to the wrong investor. The instructions
       now prevent the case found (3 of 3 wrong before, 0 of 3 after), but the checker itself should catch it
-- [ ] **Document Ingestion UI:** user uploads a PDF → auto chunk + embed + queryable in same session
+- [x] **Upload your own PDF** (up to 25 MB, 600 pages, 5 documents): ask what it says, or how an investor would
+      see the company in it. Visible only to that browser; removing it also clears its passages from past chats
+- [x] A question only about the document is answered from the document alone. In testing it had filled a gap
+      from an old Berkshire letter and said "the document reports"
+- [x] Found on the way: BRK.A was looked up as an unrelated company; printed fractions (1½) no longer trigger
+      false "figure not found" warnings
+- [ ] Uploads in Compare and Debate; scanned PDFs (OCR)
 - [x] **Chat history** in MongoDB: past chats can be reopened, continued or deleted. No accounts; each
       browser sees only its own. Book passages are not stored, and chat still works if MongoDB is down
 - [x] Follow-up questions ("what about Apple?") are completed from the conversation first, so search and
