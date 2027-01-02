@@ -64,6 +64,13 @@ def _list(values: list[float]) -> str:
     return ", ".join(f"{round(v)}%" for v in values)      # round() has no "-0"
 
 
+def _num(value: float, *limits: float, digits: int = 1) -> str:
+    """Rounded, but never so that it looks equal to a limit it only comes close to: 15.04 isn't "15.0"."""
+    while digits < 4 and any(value != x and round(value, digits) == round(x, digits) for x in limits):
+        digits += 1
+    return f"{value:.{digits}f}"
+
+
 NO_DATA = (UNKNOWN, "Yahoo Finance doesn't have the figures for this.")
 
 
@@ -114,7 +121,7 @@ def little_debt(q: dict, years: list[dict]) -> Result:
     d = q["debt_to_equity_pct"]
     if d is None:
         return NO_DATA
-    return (PASS if d <= 50 else FAIL if d > 100 else MIXED), f"Debt is {d:.0f}% of equity in its latest quarterly figures."
+    return (PASS if d <= 50 else FAIL if d > 100 else MIXED), f"Debt is {_num(d, 50, 100, digits=0)}% of equity in its latest quarterly figures."
 
 
 # --------------------------------------------------------------------------- Lynch
@@ -147,7 +154,7 @@ def growth_plus_dividend(q: dict, years: list[dict]) -> Result:
     dividend = q["dividend_yield_pct"] or 0
     score = (rate + dividend) / pe
     return (PASS if score >= 1.5 else FAIL if score < 1 else MIXED), \
-        f"({rate:.1f} growth + {dividend:.1f} dividend yield) ÷ {pe:.1f} P/E = {score:.2f}."
+        f"({rate:.1f} growth + {dividend:.1f} dividend yield) ÷ {pe:.1f} P/E = {_num(score, 1, 1.5, digits=2)}."
 
 
 def equity_share(q: dict, years: list[dict]) -> Result:
@@ -210,7 +217,7 @@ def repayable_debt(q: dict, years: list[dict]) -> Result:
         return FAIL, "It owes more than its cash, and has no free cash flow to repay it."
     n = net / cash
     return (PASS if n <= 4 else FAIL if n > 8 else MIXED), \
-        f"Debt beyond its cash equals {n:.1f} years of free cash flow."
+        f"Debt beyond its cash equals {_num(n, 4, 8)} years of free cash flow."
 
 
 def durable_growth(q: dict, years: list[dict]) -> Result:
@@ -232,7 +239,7 @@ def strong_finances(q: dict, years: list[dict]) -> Result:
         if y["equity"] <= 0:
             return FAIL, "It owes more than everything it owns."
         return (PASS if y["total_debt"] <= 2 * y["equity"] else FAIL), \
-            f"Debt is {y['total_debt'] / y['equity']:.1f} times equity. Graham allows a utility up to 2."
+            f"Debt is {_num(y['total_debt'] / y['equity'], 2)} times equity. Graham allows a utility up to 2."
     ys = _have(years, "current_assets", "current_liabilities")
     if not ys or ys[-1]["current_liabilities"] <= 0:
         return NO_DATA
@@ -241,7 +248,7 @@ def strong_finances(q: dict, years: list[dict]) -> Result:
     debt = y["long_term_debt"] or 0                    # Yahoo leaves the row out when there is none
     met = (ratio >= 2) + (debt <= spare)
     return (FAIL, MIXED, PASS)[met], (
-        f"Current assets are {ratio:.1f} times current liabilities, and long-term debt is "
+        f"Current assets are {_num(ratio, 2)} times current liabilities, and long-term debt is "
         f"{'within' if debt <= spare else 'above'} its net current assets.")
 
 
@@ -286,7 +293,7 @@ def _average_pe(q: dict, years: list[dict]) -> tuple[Optional[float], Result]:
 def moderate_pe(q: dict, years: list[dict]) -> Result:
     pe, problem = _average_pe(q, years)
     return problem if pe is None else (
-        PASS if pe <= 15 else FAIL, f"The price is {pe:.1f} times its average profit of the last three years.")
+        PASS if pe <= 15 else FAIL, f"The price is {_num(pe, 15)} times its average profit of the last three years.")
 
 
 def moderate_assets(q: dict, years: list[dict]) -> Result:
@@ -297,11 +304,11 @@ def moderate_assets(q: dict, years: list[dict]) -> Result:
         return FAIL, "It owes more than everything it owns."
     pe, problem = _average_pe(q, years)
     if pb <= 1.5:
-        return PASS, f"The price is {pb:.1f} times book value."
+        return PASS, f"The price is {_num(pb, 1.5)} times book value."
     if pe is None:
-        return problem if problem[0] == UNKNOWN else (FAIL, f"The price is {pb:.1f} times book value, and it has no profit to offset that.")
+        return problem if problem[0] == UNKNOWN else (FAIL, f"The price is {_num(pb, 1.5)} times book value, and it has no profit to offset that.")
     return (PASS if pe * pb <= 22.5 else FAIL), \
-        f"The price is {pb:.1f} times book value. Multiplied by its P/E of {pe:.1f}, that is {pe * pb:.0f}."
+        f"The price is {_num(pb, 1.5)} times book value. Multiplied by its P/E of {pe:.1f}, that is {_num(pe * pb, 22.5)}."
 
 
 # --------------------------------------------------------------------------- the checklists

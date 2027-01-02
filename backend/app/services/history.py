@@ -59,7 +59,7 @@ def _failed(what: str, e: Exception) -> None:
 
 # --------------------------------------------------------------------------- used while chatting
 async def recall(owner: Optional[str], conversation_id: Optional[str]) -> list[dict]:
-    """The last few turns as {"question", "answer", "persona"}, oldest first. Empty if there are none."""
+    """The last few turns as {"question", "answer", "persona", "from_document"}, oldest first. Empty if there are none."""
     if not owner or not conversation_id or time.monotonic() < _down_until:
         return []
     try:
@@ -69,6 +69,7 @@ async def recall(owner: Optional[str], conversation_id: Optional[str]) -> list[d
         _failed("reading", e)
         return []
     return [{"question": t["data"].get("question") or t["question"], "persona": t["data"]["persona"],
+             "from_document": bool(t["data"].get("from_document")),
              "answer": faithfulness.plain(t["data"]["answer"])[:CONTEXT_CHARS]}
             for t in (doc or {}).get("turns", [])]
 

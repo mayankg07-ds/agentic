@@ -211,7 +211,9 @@ def ask(monkeypatch):
             async for e in agent.stream(query, persona, None, past):
                 if e["type"] == "result":
                     return e["data"]
-        return run(go()), searched, [k for k, _ in script.calls]
+        result = run(go())
+        _ask.prompts = {k: m[0].content for k, m in script.calls}
+        return result, searched, [k for k, _ in script.calls]
     return _ask
 
 
@@ -223,6 +225,16 @@ def test_follow_up_is_completed_and_stays_with_the_investor(ask):
     assert r["question"] == "Would it make sense to buy Apple?" in searched and "what about Apple?" not in searched
     assert (r["persona"], r["routed_by"]) == ("buffett", "conversation")
     assert r["trace"][0]["step"] == "understand"
+
+
+def test_a_document_answer_is_not_taken_for_the_investors(ask):
+    """The profit in a user's report was once asked about as "Ray Dalio's profit"."""
+    past = [{"question": "How much debt is in my document?", "answer": "62 crore.", "persona": "dalio", "from_document": True}]
+    full = '{"follow_up": true, "question": "What is second-level thinking?"}'
+    r = ask("and its profit?", full, past=past)[0]
+    said = ask.prompts["understand"]
+    assert "The user's own document, summarised: 62 crore." in said and "Dalio" not in said
+    assert r["routed_by"] != "conversation"
 
 
 def test_follow_up_can_switch_investor(ask):

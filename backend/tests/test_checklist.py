@@ -109,6 +109,12 @@ def test_rules(check, live, accounts, want):
     assert finding.endswith(".") and "-0%" not in finding
 
 
+@pytest.mark.parametrize("value, limits, shown", [
+    (15.003, [15], "15.003"), (15.04, [15], "15.04"), (15, [15], "15.0"), (17.26, [15], "17.3"), (1.96, [2], "1.96")])
+def test_rounding_never_hides_why_a_test_was_missed(value, limits, shown):
+    assert c._num(value, *limits) == shown
+
+
 def test_growth_is_per_share():
     """Profit doubled, but so did the share count: no growth for a shareholder."""
     rate, _ = c.growth(years(net_income=[10, 15, 20], shares=[1, 1.5, 2]))
