@@ -1,14 +1,17 @@
 // Centralized Axios service layer — all backend calls live here.
 // Endpoints follow API_CONTRACT.md; add functions as checkpoints land.
 import axios from 'axios'
+import { isDemo } from '../demo/demoMode'
 
 const api = axios.create({
   // Relative paths — Vite dev server proxies /api and /health to :8000
   timeout: 60000,
 })
 
+// During the demo, the function of the same name in demo/demoApi.js answers instead.
+const orDemo = (name, live) => (...args) => (isDemo() ? import('../demo/demoApi').then((m) => m[name](...args)) : live(...args))
+
 // --- Health ---
-export const getHealth = () => api.get('/health').then((r) => r.data)
 export const getComponentHealth = () =>
   api.get('/health/components').then((r) => r.data)
 
@@ -54,19 +57,21 @@ const streamPost = async (path, body, timeout, onEvent) => {
   }
 }
 
-export const streamChat = (query, persona, { sessionId, conversationId }, onStep) =>
+export const streamChat = orDemo('streamChat', (query, persona, { sessionId, conversationId }, onStep) =>
   streamPost(
     '/api/v1/chat/stream',
     { query, persona, session_id: sessionId, conversation_id: conversationId },
     150000,
     onStep,
-  )
+  ),
+)
 
 // Calls onTurn with each side's case or rebuttal as soon as it is ready.
-export const streamDebate = (topic, a, b, { onStep, onTurn }) =>
+export const streamDebate = orDemo('streamDebate', (topic, a, b, { onStep, onTurn }) =>
   streamPost('/api/v1/debate/stream', { topic, persona_a: a, persona_b: b }, 240000, (e) =>
     e.type === 'turn' ? onTurn(e.data) : onStep(e),
-  )
+  ),
+)
 
 // Turns an axios failure into an Error with the backend's own message.
 const readable = (e) => {
@@ -83,13 +88,13 @@ const documents = (method, sessionId, id = '', more = {}) =>
     .request({ method, url: `/api/v1/documents${id && `/${id}`}`, headers: { 'X-Session-Id': sessionId }, ...more })
     .then((r) => r.data.data)
     .catch(readable)
-export const getDocuments = (sessionId) => documents('get', sessionId)
-export const deleteDocument = (sessionId, id) => documents('delete', sessionId, id)
-export const addDocument = (sessionId, file) => {
+export const getDocuments = orDemo('getDocuments', (sessionId) => documents('get', sessionId))
+export const deleteDocument = orDemo('deleteDocument', (sessionId, id) => documents('delete', sessionId, id))
+export const addDocument = orDemo('addDocument', (sessionId, file) => {
   const data = new FormData()
   data.append('file', file)
   return documents('post', sessionId, '', { data, timeout: 300000 }) // long reports take a minute or two
-}
+})
 
 // --- Past chats (Checkpoint 7) ---
 const conversations = (method, sessionId, id = '') =>
@@ -97,28 +102,34 @@ const conversations = (method, sessionId, id = '') =>
     .request({ method, url: `/api/v1/conversations${id && `/${id}`}`, headers: { 'X-Session-Id': sessionId } })
     .then((r) => r.data.data)
     .catch(readable)
-export const getConversations = (sessionId) => conversations('get', sessionId)
+export const getConversations = orDemo('getConversations', (sessionId) => conversations('get', sessionId))
 export const getConversation = (sessionId, id) => conversations('get', sessionId, id)
 export const deleteConversation = (sessionId, id) => conversations('delete', sessionId, id)
 
 // Calls onAnswer with each investor's answer as soon as it is ready.
-export const streamCompare = (question, personas, { onStep, onAnswer }) =>
+export const streamCompare = orDemo('streamCompare', (question, personas, { onStep, onAnswer }) =>
   streamPost('/api/v1/compare/stream', { question, personas }, 150000, (e) =>
     e.type === 'answer' ? onAnswer(e.data) : onStep(e),
-  )
+  ),
+)
 
 // --- Personas (Checkpoint 4) ---
-export const getPersonas = () => api.get('/api/v1/personas').then((r) => r.data.data)
+export const getPersonas = orDemo('getPersonas', () => api.get('/api/v1/personas').then((r) => r.data.data))
 
 // --- Checklist (Checkpoint 7) ---
-export const getChecklist = (company, persona) =>
+export const getChecklist = orDemo('getChecklist', (company, persona) =>
   api
     .post('/api/v1/checklist', { company, persona })
     .then((r) => r.data.data)
-    .catch(readable)
+    .catch(readable),
+)
 
-// --- Market (Checkpoint 5) ---
-export const getQuote = (symbol) =>
-  api.get(`/api/v1/market/quote/${symbol}`).then((r) => r.data)
+// --- Portfolio (Checkpoint 7) ---
+export const checkPortfolio = orDemo('checkPortfolio', (holdings) =>
+  api
+    .post('/api/v1/portfolio', { holdings }, { timeout: 120000 })
+    .then((r) => r.data.data)
+    .catch(readable),
+)
 
 export default api

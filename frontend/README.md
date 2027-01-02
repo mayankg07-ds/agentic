@@ -1,16 +1,33 @@
-# React + Vite
+# Oracle Finance: frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React (Vite) and Tailwind.
 
-Currently, two official plugins are available:
+```bash
+npm install
+npm run dev        # http://localhost:5173, expects the backend on :8000
+npm run build
+npm run lint
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Where things are
+- `src/App.jsx`: the pages, and demo mode
+- `src/components/Shelf.jsx`: the investors as books, used to pick who answers on every page
+- `src/components/AnswerCard.jsx`: an answer with its sources in the margin
+- `src/services/api.js`: every backend call
+- `src/index.css`: colours, type and the few custom styles
 
-## React Compiler
+## Design rules
+- Highlighter yellow means "this is the part being pointed at": a citation, a quote, the current page.
+- Each investor has one cloth colour, in `src/lib/investors.js`. It says who, never good or bad.
+- Results are shown by shape and word as well as colour.
+- Type: Besley for headings and book spines, Libre Franklin for everything else. Both are bundled.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## The demo
+`/?demo` (or "Take the demo tour") runs on `src/demo/data.json`: real answers saved from the app, with book
+passages cut to short excerpts. It needs no backend. The tour's steps are in `src/demo/tour.js`.
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+To refresh the answers, start the backend and run:
+```bash
+node scripts/record-demo.mjs path/to/sample-report.pdf --fresh
+```
+Then read them before committing, since this is what visitors see first.

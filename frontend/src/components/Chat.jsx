@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { getConversation, getDocuments, getPersonas, streamChat } from '../services/api'
+import { getConversation, getDocuments, streamChat } from '../services/api'
+import { ASK, ASK_DOCUMENT } from '../demo/questions'
+import { isDemo } from '../demo/demoMode'
 import { getSessionId } from '../lib/session'
 import Documents from './Documents'
+import Examples from './Examples'
 import Message from './Message'
 import PastChats from './PastChats'
-import PersonaPicker from './PersonaPicker'
+import Shelf, { Desk } from './Shelf'
 import { LiveTrace } from './Trace'
 
-const ABOUT_DOCUMENT = [
-  'How does the company in my document look by Buffett\'s standards?',
-  'How much debt is there in my document?',
-]
+const ABOUT_DOCUMENT = ASK_DOCUMENT.map(([q]) => q)
 
 const EXAMPLES = {
   auto: [
-    'How does ITC look today by Buffett\'s standards?',
+    "Is Apple expensive by Graham's standards?",
     'What is second-level thinking?',
     'How does risk parity work?',
   ],
@@ -50,35 +50,33 @@ const EXAMPLES = {
   ],
 }
 
-export default function Chat() {
+export default function Chat({ personas, run }) {
+  const demo = isDemo()
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [steps, setSteps] = useState([])
-  const [personas, setPersonas] = useState([])
   const [persona, setPersona] = useState('auto')
-  const endRef = useRef(null)
+  const lastQuestion = useRef(null)
   const [sessionId] = useState(getSessionId)
   const [conversationId, setConversationId] = useState(null)
 
+  // Bring each new question to the top, so its answer is read from the start.
+  const asked = messages.filter((m) => m.role === 'user').length
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages, steps, busy])
+    if (asked) lastQuestion.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [asked])
 
-  // If this fails the picker just shows Auto; the header already reports an offline backend.
-  useEffect(() => {
-    getPersonas().then(setPersonas).catch(() => {})
-  }, [])
-
-  const ask = async (text) => {
+  const ask = async (text, who = persona) => {
     const q = text.trim()
     if (!q || busy) return
     setInput('')
+    setPersona(who)
     setSteps([])
     setBusy(true)
     setMessages((m) => [...m, { role: 'user', text: q }])
     try {
-      const data = await streamChat(q, persona, { sessionId, conversationId }, (s) => setSteps((all) => [...all, s]))
+      const data = await streamChat(q, who, { sessionId, conversationId }, (s) => setSteps((all) => [...all, s]))
       // Null when it could not be saved: keep the id, so later turns still join this chat.
       if (data.conversation_id) setConversationId(data.conversation_id)
       setMessages((m) => [...m, { role: 'assistant', data }])
@@ -88,6 +86,12 @@ export default function Chat() {
       setBusy(false)
     }
   }
+
+  // Something elsewhere, such as the tour, asked for this question.
+  useEffect(() => {
+    if (run) ask(run.question, 'auto')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [run])
 
   const [documents, setDocuments] = useState([])
   const loadDocuments = useCallback(() => getDocuments(sessionId).then(setDocuments), [sessionId])
@@ -111,70 +115,80 @@ export default function Chat() {
     setConversationId(chat.id)
   }
 
-  return (
-    <div className="flex flex-1 flex-col">
-      <PersonaPicker personas={personas} value={persona} onChange={setPersona} disabled={busy} />
-      {sessionId && (
-        <PastChats
-          sessionId={sessionId}
-          currentId={conversationId}
-          canStart={messages.length > 0}
-          disabled={busy}
-          onNew={startNew}
-          onOpen={openPast}
-        >
-          <Documents sessionId={sessionId} documents={documents} reload={loadDocuments} disabled={busy} />
-        </PastChats>
-      )}
-      <div className="flex-1 space-y-4 pb-6 pt-4">
-        {messages.length === 0 && (
-          <div className="pt-2">
-            <p className="mb-3 text-sm text-slate-400">Try a question:</p>
-            <div className="flex flex-col gap-2">
-              {[...(documents.length ? ABOUT_DOCUMENT : []), ...(EXAMPLES[persona] || EXAMPLES.auto)].map((q) => (
-                <button
-                  key={q}
-                  type="button"
-                  onClick={() => ask(q)}
-                  className="rounded-lg border border-slate-800 bg-slate-900/50 px-4 py-2.5 text-left text-sm text-slate-300 hover:border-emerald-500/50"
-                >
-                  {q}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        {messages.map((m, i) => (
-          <Message key={i} m={m} />
-        ))}
-        {busy && <LiveTrace steps={steps} />}
-        <div ref={endRef} />
-      </div>
+  const picked = personas.find((p) => p.id === persona)
+  // In the demo, only questions with a saved answer. Those were asked with the choice left open.
+  const suggestions = demo ? [...ASK, ...ASK_DOCUMENT].map(([q]) => q).filter((q) => !messages.some((m) => m.text === q)) : [...(documents.length ? ABOUT_DOCUMENT : []), ...EXAMPLES[persona]]
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          ask(input)
-        }}
-        className="sticky bottom-0 flex gap-2 bg-slate-950 pb-4 pt-2"
+  return (
+    <>
+      <Desk
+        title="Ask, and see the page it came from."
+        shelf={<Shelf personas={personas} picked={[persona]} onPick={setPersona} disabled={busy} label="Who should answer?" choose />}
       >
-        <input
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder={messages.length ? 'Ask a follow-up…' : 'Ask about investing…'}
-          maxLength={2000}
-          disabled={busy}
-          aria-label="Your question"
-          className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2.5 text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
-        />
-        <button
-          type="submit"
-          disabled={busy || !input.trim()}
-          className="rounded-lg bg-emerald-500 px-5 py-2.5 font-medium text-slate-950 hover:bg-emerald-400 disabled:opacity-40"
+        {picked ? (
+          <p>
+            <strong className="text-ink">{picked.name}</strong> will answer, from {picked.source_books.length}{' '}
+            {picked.source_books.length === 1 ? 'text' : 'texts'}. {picked.philosophy}
+          </p>
+        ) : (
+          <p>The best investor for your question will answer, using only what they wrote. Or take a book off the shelf yourself.</p>
+        )}
+      </Desk>
+      <div className="sheet flex flex-col">
+        {sessionId && (
+          <PastChats
+            sessionId={sessionId}
+            currentId={conversationId}
+            canStart={messages.length > 0}
+            disabled={busy}
+            onNew={startNew}
+            onOpen={openPast}
+          >
+            <Documents sessionId={sessionId} documents={documents} reload={loadDocuments} disabled={busy} />
+          </PastChats>
+        )}
+        <div className="flex-1 space-y-7 pb-10 pt-8">
+          {messages.map((m, i) => (
+            <div
+              key={i}
+              ref={m.role === 'user' ? lastQuestion : undefined}
+              className={m.role === 'user' && i > 0 ? 'scroll-mt-4 border-t border-rule pt-9' : 'scroll-mt-4'}
+            >
+              <Message m={m} />
+            </div>
+          ))}
+          {busy && <LiveTrace steps={steps} />}
+          {!busy && (messages.length === 0 || (demo && suggestions.length > 0)) && (
+            <div className={messages.length ? 'border-t border-rule pt-9' : ''}>
+              <Examples
+                title={messages.length ? 'More questions with saved answers' : 'Some questions to start with'}
+                items={suggestions.map((q) => [q, null, () => ask(q, demo ? 'auto' : persona)])}
+              />
+            </div>
+          )}
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            ask(input)
+          }}
+          className="ask-box sticky bottom-0 -mx-1 flex gap-2 bg-sheet px-1 pb-4 pt-3"
         >
-          Ask
-        </button>
-      </form>
-    </div>
+          <input
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder={messages.length ? 'Ask a follow-up' : 'Ask about investing or a company'}
+            maxLength={2000}
+            disabled={busy}
+            aria-label="Your question"
+            className="field flex-1"
+          />
+          <button type="submit" disabled={busy || !input.trim()} className="btn">
+            Ask
+          </button>
+        </form>
+      </div>
+    </>
   )
 }

@@ -1,81 +1,84 @@
 import { useRef, useState } from 'react'
 import AnswerText from './AnswerText'
+import Investor from './Investor'
+import Mark from './Mark'
 import Sources from './Sources'
 
-const GREEN = 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30'
-const AMBER = 'text-amber-300 bg-amber-500/10 border-amber-500/30'
-const RED = 'text-rose-300 bg-rose-500/10 border-rose-500/30'
-const GREY = 'text-slate-300 bg-slate-500/10 border-slate-500/30'
-
 const EVIDENCE = {
-  strong: ['Strong evidence', GREEN],
-  partial: ['Partial evidence', AMBER],
-  weak: ['Weak evidence', RED],
-  refused: ['Not covered by the sources', GREY],
-  none: ['No sources found', RED],
+  strong: ['pass', 'Strong evidence.'],
+  partial: ['mixed', 'Partial evidence.'],
+  weak: ['fail', 'Weak evidence.'],
+  refused: ['unknown', 'Not covered by the sources.'],
+  none: ['fail', 'No sources found.'],
 }
 
-// Share of the answer's sentences that the sources support. Graded by a language model,
-// so the tooltip says it is an estimate.
-function Faithfulness({ score, against }) {
-  const pct = Math.round(score * 100)
+// Evidence is how well the search matched. Support is the share of the answer's sentences that
+// the sources back up, graded by a language model, so it is called an automatic check.
+function Support({ d, against }) {
+  const found = EVIDENCE[d.refused ? 'refused' : d.evidence]
+  const pct = d.faithfulness == null ? null : Math.round(d.faithfulness * 100)
+  const checked = pct == null ? (d.refused ? '' : 'Support not scored.') : `Automatic check: ${pct}% of it is supported by ${against}.`
+  if (!found && !checked) return null
+  const status = pct == null ? found?.[0] || 'unknown' : pct < 70 ? 'fail' : pct < 90 || found?.[0] === 'mixed' ? 'mixed' : found?.[0] || 'pass'
   return (
-    <span
-      className={`rounded-full border px-2.5 py-0.5 text-xs ${pct >= 90 ? GREEN : pct >= 70 ? AMBER : RED}`}
-      title={`Estimated by an automatic check that compares each sentence with ${against}`}
-    >
-      {pct}% supported
-    </span>
+    <p className="support mt-5 flex max-w-[68ch] items-start gap-2 text-sm text-soft">
+      <Mark status={status} size={17} />
+      <span>{[found?.[1], checked].filter(Boolean).join(' ')}</span>
+    </p>
   )
 }
 
-// One checked piece of text with its badges, doubts and sources: a chat answer, a debate
-// turn, or the judge's summary (which has no evidence level or sources of its own).
-export default function AnswerCard({ d, title, note, against = 'the sources', children }) {
+function Doubts({ title, children }) {
+  return (
+    <div className="mt-4 max-w-[68ch] rounded-[3px] bg-[#f6ecd2] px-4 py-3 text-sm">
+      {title && <p className="mb-1 font-semibold">{title}</p>}
+      <ul className="space-y-1">{children}</ul>
+    </div>
+  )
+}
+
+// One checked piece of text with its doubts and sources: a chat answer, a debate turn, or a neutral
+// summary (which has no sources of its own). `stacked` puts the sources underneath instead of in
+// the margin, for places where several stand side by side.
+export default function AnswerCard({ d, id, title, note, against = 'the sources', stacked, children }) {
   const [openIdx, setOpenIdx] = useState(null)
   const refs = useRef({})
-  const badge = EVIDENCE[d.refused ? 'refused' : d.evidence]
   const jump = (n) => {
     setOpenIdx(n)
-    requestAnimationFrame(() =>
-      refs.current[n]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }),
-    )
+    requestAnimationFrame(() => refs.current[n]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }))
   }
+  const sources = d.citations?.length > 0 && (
+    <Sources citations={d.citations} openIdx={openIdx} setOpenIdx={setOpenIdx} refs={refs} brief={stacked} />
+  )
 
   return (
-    <div className="rounded-2xl rounded-bl-sm border border-slate-800 bg-slate-900/40 p-4">
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <span className="text-sm font-medium text-slate-200">{title}</span>
-        {note && <span className="text-xs text-slate-500">{note}</span>}
-        {badge && <span className={`rounded-full border px-2.5 py-0.5 text-xs ${badge[1]}`}>{badge[0]}</span>}
-        {d.faithfulness != null && <Faithfulness score={d.faithfulness} against={against} />}
-        {!d.refused && d.faithfulness == null && (
-          <span className="text-xs text-slate-500">Support not scored</span>
-        )}
-      </div>
-      <AnswerText text={d.answer} onCite={jump} />
-      {d.unsupported?.length > 0 && (
-        <div className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-amber-300">
-          <p className="mb-1 font-medium">May go beyond {against}:</p>
-          <ul className="list-disc space-y-1 pl-4">
+    <div className={`entry ${stacked ? '' : 'entry-margin'}`}>
+      <div className="min-w-0">
+        <Investor id={id} name={title} note={note} />
+        <div className="mt-3">
+          <AnswerText text={d.answer} onCite={jump} />
+        </div>
+        <Support d={d} against={against} />
+        {d.unsupported?.length > 0 && (
+          <Doubts title={`May go beyond ${against}:`}>
             {d.unsupported.map((u, i) => (
               <li key={i}>
                 {u.text}
-                {u.reason && <span className="text-amber-300/70"> — {u.reason}</span>}
+                {u.reason && <span className="block text-soft">{u.reason}</span>}
               </li>
             ))}
-          </ul>
-        </div>
-      )}
-      {d.warnings?.length > 0 && (
-        <ul className="mt-3 space-y-1 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-amber-300">
-          {d.warnings.map((w, i) => (
-            <li key={i}>⚠ {w}</li>
-          ))}
-        </ul>
-      )}
-      {d.citations && <Sources citations={d.citations} openIdx={openIdx} setOpenIdx={setOpenIdx} refs={refs} />}
-      {children}
+          </Doubts>
+        )}
+        {d.warnings?.length > 0 && (
+          <Doubts>
+            {d.warnings.map((w, i) => (
+              <li key={i}>{w}</li>
+            ))}
+          </Doubts>
+        )}
+        {children}
+      </div>
+      {sources && <div className="margin min-w-0">{sources}</div>}
     </div>
   )
 }

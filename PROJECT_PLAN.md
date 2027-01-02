@@ -169,7 +169,16 @@ Don't build everything at once. Tag each feature and protect the core.
       browser sees only its own. Book passages are not stored, and chat still works if MongoDB is down
 - [x] Follow-up questions ("what about Apple?") are completed from the conversation first, so search and
       every check run on a full question; the answer shows how the question was understood
-- [ ] **Portfolio check:** on demand, each holding against each persona (no alerts)
+- [x] **Portfolio check:** up to 15 holdings against all four checklists, with each one's share of the total across
+      currencies. Same code as the checklist, no language model; the list stays in the browser
+- [x] **Redesign:** investors are books on a shelf (thickness = texts indexed) and sources sit in a ruled margin
+      beside the answer. Same shelf on every page; works down to 320 px
+- [x] **Demo and guided tour:** 12 steps across all pages, on real saved answers, so it needs no backend.
+      `?demo` at the end of the link opens it. `frontend/scripts/record-demo.mjs` refreshes the answers
+- [x] Found on the way: follow-ups after a document question were asked about the investor ("Ray Dalio's profit"),
+      and rounding could show "15.0 times" as failing a limit of 15
+- [ ] Buffett answers about a company today lean on his criteria for buying whole businesses, so they comment on
+      deal size, which doesn't matter for a shareholder
 
 ## Checkpoint 8 — STRETCH / research contributions
 **Exit criterion:** only start if Checkpoints 1–7 are done and stable.

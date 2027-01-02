@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react'
 import { addDocument, deleteDocument } from '../services/api'
-import { BUTTON } from '../lib/styles'
 
 const MAX_MB = 25
 
@@ -43,26 +42,26 @@ export default function Documents({ sessionId, documents, reload, disabled }) {
 
   return (
     <>
-      <button type="button" className={BUTTON} aria-expanded={open} onClick={toggle}>
+      <button type="button" className="documents-button link py-1" aria-expanded={open} onClick={toggle}>
         My documents{documents.length > 0 && ` (${documents.length})`}
       </button>
       {open && (
-        <div className="order-last w-full rounded-lg border border-slate-800 bg-slate-900/50 p-3 text-sm">
+        <div className="order-last mr-[max(0px,calc(100%-42rem))] w-full rounded-[3px] bg-[#eaf0e7] p-4">
           {error && (
-            <p role="alert" className="pb-2 text-rose-300">
+            <p role="alert" className="pb-2 text-fail">
               {error}
             </p>
           )}
           {documents.length === 0 && !reading && (
-            <p className="pb-2 text-slate-400">
+            <p className="pb-3">
               Add a PDF, such as a company&apos;s annual report, then ask about it or how an investor would see it.
             </p>
           )}
           <ul>
             {documents.map((d) => (
-              <li key={d.doc_id} className="flex items-center gap-2 py-1">
-                <span className="min-w-0 flex-1 truncate text-slate-300">{d.title}</span>
-                <span className="shrink-0 text-xs text-slate-500">
+              <li key={d.doc_id} className="flex items-center gap-3">
+                <span className="min-w-0 flex-1 truncate py-2 font-medium">{d.title}</span>
+                <span className="shrink-0 text-soft">
                   {d.pages} {d.pages === 1 ? 'page' : 'pages'}
                 </span>
                 <button
@@ -70,8 +69,8 @@ export default function Documents({ sessionId, documents, reload, disabled }) {
                   disabled={disabled || Boolean(reading)}
                   aria-label={`${confirming === d.doc_id ? 'Confirm removing' : 'Remove'} ${d.title}`}
                   onClick={() => remove(d.doc_id)}
-                  className={`shrink-0 rounded px-2 py-1 text-xs disabled:opacity-40 ${
-                    confirming === d.doc_id ? 'text-rose-300' : 'text-slate-500 hover:text-slate-300'
+                  className={`shrink-0 py-2 hover:underline disabled:opacity-40 ${
+                    confirming === d.doc_id ? 'font-semibold text-fail' : 'text-soft'
                   }`}
                 >
                   {confirming === d.doc_id ? 'Remove?' : 'Remove'}
@@ -91,15 +90,15 @@ export default function Documents({ sessionId, documents, reload, disabled }) {
             }}
           />
           {reading ? (
-            <p role="status" className="animate-pulse py-1 text-slate-400">
+            <p role="status" className="reading px-1">
               Reading {reading}… Long reports take a minute or two.
             </p>
           ) : (
-            <button type="button" disabled={disabled} className={`${BUTTON} mt-1`} onClick={() => fileRef.current.click()}>
+            <button type="button" disabled={disabled} className="btn mt-2 !px-4 !py-2" onClick={() => fileRef.current.click()}>
               Add a PDF
             </button>
           )}
-          <p className="pt-2 text-xs text-slate-500">
+          <p className="pt-3 text-soft">
             Only this browser can see them. Passages that match your question are sent to the AI service that writes the
             answers, so don&apos;t add anything confidential. Scanned PDFs can&apos;t be read.
           </p>

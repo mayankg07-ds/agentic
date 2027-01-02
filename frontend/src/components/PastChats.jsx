@@ -1,12 +1,10 @@
 import { useState } from 'react'
 import { deleteConversation, getConversations } from '../services/api'
-import { BUTTON } from '../lib/styles'
 
 const when = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 
-
-// `children` are further buttons for the same row.
 // New chat, plus a list of earlier chats that is loaded each time it is opened.
+// `children` are further buttons for the same row.
 export default function PastChats({ sessionId, currentId, canStart, disabled, onNew, onOpen, children }) {
   const [open, setOpen] = useState(false)
   const [chats, setChats] = useState(null)
@@ -46,49 +44,45 @@ export default function PastChats({ sessionId, currentId, canStart, disabled, on
   }
 
   return (
-    <div className="pt-3">
-      <div className="flex flex-wrap gap-2">
-        {canStart && (
-          <button type="button" className={BUTTON} disabled={disabled} onClick={onNew}>
-            New chat
-          </button>
-        )}
-        <button type="button" className={BUTTON} disabled={disabled} aria-expanded={open} onClick={toggle}>
-          Past chats
+    <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2 text-sm">
+      {canStart && (
+        <button type="button" className="link py-1" disabled={disabled} onClick={onNew}>
+          New chat
         </button>
-        {children}
-      </div>
+      )}
+      <button type="button" className="link py-1" disabled={disabled} aria-expanded={open} onClick={toggle}>
+        Past chats
+      </button>
+      {children}
       {open && (
-        <div className="mt-2 rounded-lg border border-slate-800 bg-slate-900/50 p-2 text-sm">
+        <div className="order-last mr-[max(0px,calc(100%-42rem))] w-full rounded-[3px] bg-[#eaf0e7] p-4">
           {error && (
-            <p role="alert" className="p-2 text-rose-300">
+            <p role="alert" className="pb-2 text-fail">
               {error}
             </p>
           )}
-          {!chats && !error && <p className="p-2 text-slate-500">Loading…</p>}
-          {chats?.length === 0 && <p className="p-2 text-slate-500">No past chats yet.</p>}
+          {!chats && !error && <p>Loading…</p>}
+          {chats?.length === 0 && <p>No past chats yet. They appear here after your first question.</p>}
           {chats?.length > 0 && (
             <ul className="max-h-72 overflow-y-auto">
               {chats.map((c) => (
-                <li key={c.id} className="flex items-center gap-2">
+                <li key={c.id} className="flex items-center gap-3">
                   <button
                     type="button"
                     disabled={disabled}
                     onClick={() => choose(c.id)}
-                    className="min-w-0 flex-1 truncate rounded px-2 py-2 text-left text-slate-300 hover:bg-slate-800"
+                    className="min-w-0 flex-1 truncate py-2 text-left font-medium hover:underline"
                   >
                     {c.title}
-                    {c.id === currentId && <span className="text-emerald-400"> (open)</span>}
+                    {c.id === currentId && <span className="font-normal text-soft"> (open)</span>}
                   </button>
-                  <span className="shrink-0 text-xs text-slate-500">{when(c.updated_at)}</span>
+                  <span className="shrink-0 text-soft">{when(c.updated_at)}</span>
                   <button
                     type="button"
                     disabled={disabled}
                     aria-label={`${confirming === c.id ? 'Confirm deleting' : 'Delete'} ${c.title}`}
                     onClick={() => remove(c.id)}
-                    className={`shrink-0 rounded px-2 py-2 text-xs ${
-                      confirming === c.id ? 'text-rose-300' : 'text-slate-500 hover:text-slate-300'
-                    }`}
+                    className={`shrink-0 py-2 hover:underline ${confirming === c.id ? 'font-semibold text-fail' : 'text-soft'}`}
                   >
                     {confirming === c.id ? 'Delete?' : 'Delete'}
                   </button>
@@ -96,7 +90,7 @@ export default function PastChats({ sessionId, currentId, canStart, disabled, on
               ))}
             </ul>
           )}
-          <p className="px-2 pt-2 text-xs text-slate-600">Saved for this browser only. There are no accounts.</p>
+          <p className="pt-2 text-soft">Saved for this browser only. There are no accounts.</p>
         </div>
       )}
     </div>

@@ -10,8 +10,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/besley": "^6.0.2",
+    "@fontsource-variable/libre-franklin": "^6.0.3",
     "@tailwindcss/vite": "^4.3.2",
     "axios": "^1.18.1",
+    "driver.js": "^1.14.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "tailwindcss": "^4.3.2"

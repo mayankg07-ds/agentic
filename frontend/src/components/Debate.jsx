@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react'
-import { getPersonas, streamDebate } from '../services/api'
+import { streamDebate } from '../services/api'
+import { DEBATE } from '../demo/questions'
+import { isDemo } from '../demo/demoMode'
 import AnswerCard from './AnswerCard'
-import { ErrorNote } from './Message'
+import Examples from './Examples'
+import { ErrorNote } from './Notes'
+import Shelf, { Desk } from './Shelf'
 import { FinishedTrace, LiveTrace } from './Trace'
 
 const EXAMPLES = [
-  ['Should investors try to time the market cycle?', 'buffett', 'marks'],
+  ...DEBATE,
   ["Is Coca-Cola a good buy at today's price?", 'buffett', 'lynch'],
   ['Is it better to own a few great companies or to diversify widely?', 'ackman', 'dalio'],
 ]
@@ -22,31 +26,8 @@ function working(steps, turns) {
   return turns.length < 4 && !turns.some((t) => t.refused) ? 'Writing the rebuttals…' : 'Summing up…'
 }
 
-function Side({ label, value, other, personas, onChange, disabled }) {
-  return (
-    <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-slate-500">
-      {label}
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        disabled={disabled}
-        className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"
-      >
-        {personas.map((p) => (
-          <option key={p.id} value={p.id} disabled={!p.available || p.id === other}>
-            {p.name}
-            {!p.available && ' (books not added yet)'}
-          </option>
-        ))}
-      </select>
-    </label>
-  )
-}
-
-export default function Debate() {
-  const [personas, setPersonas] = useState([])
-  const [a, setA] = useState('buffett')
-  const [b, setB] = useState('marks')
+export default function Debate({ personas, run }) {
+  const [sides, setSides] = useState(['buffett', 'marks'])
   const [input, setInput] = useState('')
   const [topic, setTopic] = useState('')
   const [busy, setBusy] = useState(false)
@@ -55,26 +36,19 @@ export default function Debate() {
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
 
-  useEffect(() => {
-    getPersonas()
-      .then(setPersonas)
-      .catch(() => setError("Can't load the investors. Is the backend running?"))
-  }, [])
-
-  const start = async (text, left = a, right = b) => {
+  const start = async (text, a = sides[0], b = sides[1]) => {
     const q = text.trim()
     if (!q || busy) return
     setInput(q)
     setTopic(q)
-    setA(left)
-    setB(right)
+    setSides([a, b])
     setSteps([])
     setTurns([])
     setResult(null)
     setError('')
     setBusy(true)
     try {
-      const data = await streamDebate(q, left, right, {
+      const data = await streamDebate(q, a, b, {
         onStep: (s) => setSteps((all) => [...all, s]),
         onTurn: (t) => setTurns((all) => [...all, t]),
       })
@@ -87,24 +61,36 @@ export default function Debate() {
     }
   }
 
+  useEffect(() => {
+    if (run) start(run.topic, run.a, run.b)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [run])
+
+  const name = (id) => personas.find((p) => p.id === id)?.name || ''
   const ready = (id) => personas.some((p) => p.id === id && p.available)
-  const examples = EXAMPLES.filter(([, x, y]) => ready(x) && ready(y))
+  // There are always two sides: a new pick replaces the one picked longest ago.
+  const pick = (id) => setSides((s) => (s.includes(id) ? s : [s[1], id]))
+  const examples = (isDemo() ? DEBATE : EXAMPLES).filter(([, x, y]) => ready(x) && ready(y))
 
   return (
-    <div className="flex flex-1 flex-col pb-6">
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          start(input)
-        }}
-        className="space-y-3 border-b border-slate-800 pb-4"
+    <>
+      <Desk
+        title="Put two of them in an argument."
+        shelf={<Shelf personas={personas} picked={sides} onPick={pick} disabled={busy} label="Who should debate?" />}
       >
-        <div className="flex items-end gap-3">
-          <Side label="First investor" value={a} other={b} personas={personas} onChange={setA} disabled={busy} />
-          <span className="pb-2.5 text-sm text-slate-500">vs</span>
-          <Side label="Second investor" value={b} other={a} personas={personas} onChange={setB} disabled={busy} />
-        </div>
-        <div className="flex gap-2">
+        <p>
+          {personas.length > 0 && `${name(sides[0])} against ${name(sides[1])}. Pick another book to swap one out. `}
+          Each side argues only from that investor&apos;s own writings, and these aren&apos;t their actual words.
+        </p>
+      </Desk>
+      <div className="sheet pb-12">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            start(input)
+          }}
+          className="flex max-w-3xl gap-2"
+        >
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -112,73 +98,57 @@ export default function Debate() {
             maxLength={500}
             disabled={busy}
             aria-label="Debate question"
-            className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2.5 text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+            className="field flex-1"
           />
-          <button
-            type="submit"
-            disabled={busy || !input.trim() || !ready(a) || !ready(b)}
-            className="shrink-0 rounded-lg bg-emerald-500 px-5 py-2.5 font-medium text-slate-950 hover:bg-emerald-400 disabled:opacity-40"
-          >
+          <button type="submit" disabled={busy || !input.trim() || !sides.every(ready)} className="btn">
             Debate
           </button>
-        </div>
-        <p className="text-xs text-slate-500">
-          Each side argues only from that investor&apos;s own writings. These are not their actual words.
-        </p>
-      </form>
+        </form>
 
-      {!topic && examples.length > 0 && (
-        <div className="pt-4">
-          <p className="mb-3 text-sm text-slate-400">Try a debate:</p>
-          <div className="flex flex-col gap-2">
-            {examples.map(([q, x, y]) => (
-              <button
-                key={q}
-                type="button"
-                onClick={() => start(q, x, y)}
-                className="rounded-lg border border-slate-800 bg-slate-900/50 px-4 py-2.5 text-left text-sm text-slate-300 hover:border-emerald-500/50"
-              >
-                {q}
-                <span className="mt-0.5 block text-xs text-slate-500">
-                  {[x, y].map((id) => personas.find((p) => p.id === id).name).join(' vs ')}
-                </span>
-              </button>
-            ))}
+        {!topic && examples.length > 0 && (
+          <div className="pt-9">
+            <Examples
+              title="Some things they would argue about"
+              items={examples.map(([q, x, y]) => [q, `${name(x)} against ${name(y)}`, () => start(q, x, y)])}
+            />
           </div>
-        </div>
-      )}
+        )}
 
-      {topic && <h2 className="pt-4 text-lg font-semibold text-slate-100">{topic}</h2>}
-      {ROUNDS.map(([round, heading]) => {
-        const said = turns.filter((t) => t.round === round).sort((x, y) => x.side.localeCompare(y.side))
-        return (
-          said.length > 0 && (
-            <section key={round} className="mt-4 space-y-3">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">{heading}</h3>
-              {said.map((t) => (
-                <AnswerCard key={`${topic}-${round}-${t.side}`} d={t} title={t.persona_name} />
-              ))}
-            </section>
+        {topic && <h3 className="max-w-[40ch] pt-10 font-book text-2xl font-semibold leading-snug break-words text-balance">{topic}</h3>}
+        {ROUNDS.map(([round, heading]) => {
+          const said = turns.filter((t) => t.round === round).sort((x, y) => x.side.localeCompare(y.side))
+          return (
+            said.length > 0 && (
+              <section key={round} className={`debate-${round} mt-8`}>
+                <h4 className="font-book text-lg font-semibold">{heading}</h4>
+                <div className="mt-4 grid items-start gap-x-12 gap-y-10 lg:grid-cols-2">
+                  {said.map((t) => (
+                    <div key={`${topic}-${t.side}`} className={t.side === 'b' ? 'lg:col-start-2' : ''}>
+                      <AnswerCard d={t} id={t.persona} title={t.persona_name} stacked />
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )
           )
-        )
-      })}
-      {result && (
-        <section className="mt-4 space-y-3">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Summary</h3>
-          {result.verdict ? (
-            <AnswerCard d={result.verdict} title="Neutral judge" note="picks no winner" against="the debate" />
-          ) : (
-            <p className="text-sm text-slate-400">
-              Neither investor&apos;s writings cover this, so there is nothing to debate. Try another question.
-            </p>
-          )}
-          <FinishedTrace steps={result.trace} />
-        </section>
-      )}
-      <div className="mt-4 space-y-4">
-        {busy && <LiveTrace steps={steps} next={working(steps, turns)} />}
-        {error && <ErrorNote text={error} />}
+        })}
+        {result && (
+          <section className="debate-verdict mt-10 border-t border-rule pt-8">
+            {result.verdict ? (
+              <AnswerCard d={result.verdict} title="Neutral judge" note="sums up and picks no winner" against="the debate" stacked />
+            ) : (
+              <p className="max-w-[68ch]">
+                Neither investor&apos;s writings cover this, so there is nothing to debate. Try another question.
+              </p>
+            )}
+            <FinishedTrace steps={result.trace} />
+          </section>
+        )}
+        <div className="mt-8 space-y-6">
+          {busy && <LiveTrace steps={steps} next={working(steps, turns)} />}
+          {error && <ErrorNote text={error} />}
+        </div>
       </div>
-    </div>
+    </>
   )
 }
