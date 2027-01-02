@@ -22,21 +22,21 @@ For education, not financial advice.
 - **Eval:** RAGAS, plus a per-answer support score checked against hand-labelled sentences
 
 ## Results
-| 52 questions | Model alone | Plain RAG | Research agent |
+| 68 questions | Model alone | Plain RAG | Research agent |
 |---|---|---|---|
-| Support score, RAGAS with an independent judge | 43% | 93% | 94% |
-| Support score, our own checker (favours the agent) | 42% | 98% | 100% |
-| Answer relevancy, RAGAS | 0.82 | 0.85 | 0.81 |
-| Cites the expected document | 0/41 | 39/41 | 40/41 |
-| Wrongly refused an answerable question | 1/45 | 6/45 | 1/45 |
-| Refused an unanswerable question | 5/7 | 7/7 | 5/7 |
+| Support score, RAGAS with an independent judge | 43% | 92% | 93% |
+| Support score, our own checker (favours the agent) | 43% | 97% | 100% |
+| Answer relevancy, RAGAS | 0.83 | 0.83 | 0.81 |
+| Cites the expected document | 0/57 | 52/57 | 55/57 |
+| Wrongly refused an answerable question | 2/61 | 5/61 | 1/61 |
+| Refused an unanswerable question | 3/7 | 6/7 | 6/7 |
 
 - Retrieval is what makes answers trustworthy. The model alone isn't always wrong, but under half of what
   it says can be traced to the sources.
-- On the 39 questions both answered, the agent and plain RAG are level (94% vs 93%, within noise). The
+- On the 56 questions both answered, the agent and plain RAG are level (92% vs 92%, within noise). The
   agent's gain is coverage: it answers the live-data questions that plain RAG has to refuse.
-- In its two non-refusals the agent quoted today's price and said the investor's texts hold no view
-  or forecast. Nothing was made up, but they count as misses.
+- In its one non-refusal the agent said Dalio's texts don't mention Nvidia, then gave today's figures
+  anyway. Nothing was made up, but it counts as a miss.
 - All three systems use the same model. The RAGAS judge is a different company's model.
 
 Reproduce: `python eval/benchmark.py run`, then `eval/ragas_score.py` (see `eval/requirements.txt`),

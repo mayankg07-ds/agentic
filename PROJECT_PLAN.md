@@ -177,6 +177,9 @@ Don't build everything at once. Tag each feature and protect the core.
       `?demo` at the end of the link opens it. `frontend/scripts/record-demo.mjs` refreshes the answers
 - [x] Found on the way: follow-ups after a document question were asked about the investor ("Ray Dalio's profit"),
       and rounding could show "15.0 times" as failing a limit of 15
+- [x] Benchmark rerun after the new books, letters and prompts, with 16 more questions (68 now):
+      `eval/results/checkpoint7.json`, table in the README. On the original 52 the agent is level with
+      Checkpoint 6: 92% support against 94%, and it correctly refused 6 of 7 unanswerable questions, up from 5
 - [ ] Buffett answers about a company today lean on his criteria for buying whole businesses, so they comment on
       deal size, which doesn't matter for a shareholder
 

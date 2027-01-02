@@ -2,7 +2,7 @@
 
     python eval/benchmark.py run               # answer everything (resumable, uses the LLM)
     python eval/benchmark.py run --seconds 90  # start no new answers after 90 s; run again to continue
-    python eval/benchmark.py report            # print the table, save eval/results/checkpoint6.json
+    python eval/benchmark.py report            # print the table, save eval/results/checkpoint7.json
 
 Answers go to eval/runs/answers.json, which is not committed because it holds passages from
 the books. The investor is given, so this compares answers and not routing.
@@ -121,7 +121,7 @@ def report() -> None:
     for k in out["systems"]["llm"]:
         cells = [out["systems"][s][k] for s in SYSTEMS]
         print(f"{k:<28}" + "".join(f"{(f'{c[0]}/{c[1]}' if isinstance(c, list) else '-' if c is None else c):>12}" for c in cells))
-    (ROOT / "eval" / "results" / "checkpoint6.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
+    (ROOT / "eval" / "results" / "checkpoint7.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
 
 
 if __name__ == "__main__":
